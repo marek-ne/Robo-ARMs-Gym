@@ -7,7 +7,7 @@ pull request
   -> GitHub agent acks /train (one job per pull request)
   -> diff is only a skill manifest, a reward, or a policy zip
   -> Snyk Open Source passes
-  -> one successful job for this GitHub user in the last 7 days
+  -> one successful job for this GitHub user in the last 7 days (`marek-ne` and `cdevr` unlimited)
   -> AI gateway admits a gym runner (waits if busy)
   -> twin train (PPO, 50k steps; skip is a fail) or eval
   -> twin eval, 50/50, 2 cm, jaw shut in the air then open on the pad

@@ -78,7 +78,7 @@ Mean distance, **path length (m)**, and **steps** are reported, not a gate. Shor
 
 - Diff is only those skill files. No `twin/` or `.github/` in the same PR.
 - `reward.py` is `def reward(obs, action, info, default) -> float` and **adds to** `default`.
-- `/train` **once**. One successful job per GitHub user per week.
+- `/train` **once**. One successful job per GitHub user per week (`marek-ne` and `cdevr` unlimited).
 - Busy runner is not a fail. The job waits.
 
 ### Output

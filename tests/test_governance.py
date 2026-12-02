@@ -128,6 +128,14 @@ class QuotaTests(unittest.TestCase):
         ]
         self.assertFalse(within_quota("ada", runs, now=now))
         self.assertTrue(within_quota("grace", runs, now=now))
+        self.assertTrue(within_quota("marek-ne", runs, now=now))
+        self.assertTrue(
+            within_quota(
+                "cdevr",
+                [{"actor": {"login": "cdevr"}, "conclusion": "success", "created_at": "2026-11-09T12:00:00Z"}],
+                now=now,
+            )
+        )
 
 
 class CertificateTests(unittest.TestCase):

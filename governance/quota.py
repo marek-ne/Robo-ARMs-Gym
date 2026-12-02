@@ -1,4 +1,7 @@
-"""One successful train job per GitHub user per week."""
+"""One successful train job per GitHub user per week.
+
+``marek-ne`` and ``cdevr`` have no weekly cap.
+"""
 
 from __future__ import annotations
 
@@ -6,6 +9,8 @@ import argparse
 import json
 from datetime import datetime, timedelta, timezone
 from typing import Any
+
+UNLIMITED_ACTORS = frozenset({"marek-ne", "cdevr"})
 
 
 def within_quota(
@@ -17,6 +22,8 @@ def within_quota(
     window_days: int = 7,
 ) -> bool:
     """True when ``actor`` has fewer than ``limit`` successful train runs in the window."""
+    if actor.lower() in UNLIMITED_ACTORS:
+        return True
     moment = now or datetime.now(timezone.utc)
     if moment.tzinfo is None:
         moment = moment.replace(tzinfo=timezone.utc)
