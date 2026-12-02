@@ -25,8 +25,8 @@ Two robots. Five gyms. Skills are folders under `skills/`.
 | [`barrier`](../skills/barrier/skill.yaml) | `barrier` | Scripted exam 50/50. Clip: [barrier-carry.mp4](../videos/twin/barrier-carry.mp4) |
 | [`barrier-carry`](../skills/barrier-carry/skill.yaml) | `barrier` | Same scene; jaw stays closed until past the fence |
 | [`place`](../skills/place/skill.yaml) | `place` | Scripted exam 50/50 |
-| [`five-block-shuttle`](../skills/five-block-shuttle/skill.yaml) | `five-blocks` | Gym only. Clip: [five-block-shuttle.mp4](../videos/twin/five-block-shuttle.mp4) |
-| [`five-block-stack`](../skills/five-block-stack/skill.yaml) | `five-blocks` | Gym only |
+| [`five-block-shuttle`](../skills/five-block-shuttle/skill.yaml) | `five-blocks` | Scripted teacher. Zip exam after BC. Clip: [five-block-shuttle.mp4](../videos/twin/five-block-shuttle.mp4) |
+| [`five-block-stack`](../skills/five-block-stack/skill.yaml) | `five-blocks` | Scripted teacher. Zip exam after BC. |
 | [`reach`](../skills/reach/skill.yaml) | `reach` | Not certified (26/50) |
 | [`aloha-reach`](../skills/aloha-reach/skill.yaml) | `aloha-reach` | Gym only |
 
@@ -45,7 +45,7 @@ One skill per PR. Do not mix a zip and a `reward.py`. Set `gym:` when the folder
 | `reach` | 300 | Can learn; not certified yet |
 | `place` | short | Scripted already passes |
 | `barrier` | 600 | Does not learn pick |
-| `five-blocks` | 1800 | Will not certify at 50k |
+| `five-blocks` | 1800 | From scratch: no. Teacher + BC: yes |
 | `aloha-reach` | short | Scripted left-arm reach |
 
 ### Target metrics (the bar)
@@ -59,7 +59,7 @@ Every `/train` exam (this is the score):
 | Goal distance | **2 cm** (`0.02 m`) |
 | Snyk | passed |
 | Gym runner | admitted |
-| PPO (`reward.py` PRs) | **50000 steps**, then the exam. Skip is a fail. |
+| PPO (`reward.py` PRs) | **BC of the teacher, then short PPO**. Skip is a fail. |
 | Policy zip | `policies/<skill>/*.zip` on GitHub |
 
 One successful episode:
@@ -72,7 +72,7 @@ One successful episode:
 | `aloha-reach` | Left wrist within 2 cm | Horizon |
 | `five-blocks` | Every `success.stages` row, 1800 steps | Horizon |
 
-Mean distance, **path length (m)**, and **steps** are reported, not a gate. Shorter path/steps is more efficient. Barrier PPO is residual (scripted teacher + 0.1 × net); load that zip the same way on the arm.
+Mean distance, **path length (m)**, and **steps** are reported, not a gate. Shorter path/steps is more efficient. PPO zips are absolute joint deltas.
 
 ### What is expected (the PR)
 

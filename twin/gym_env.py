@@ -99,11 +99,12 @@ class TwinGym(gym.Env):
 
     def step(self, action):
         act = np.asarray(action, dtype=np.float32).reshape(-1)
-        if self.residual and gym_name_of(self.skill) == "barrier":
-            from twin.barrier_control import scripted_barrier_action
+        if self.residual:
+            from twin.teachers import scripted_action
 
-            base = np.asarray(scripted_barrier_action(self._inner), dtype=np.float32)
-            act = np.clip(base + 0.1 * act, -1.0, 1.0)
+            base = scripted_action(self.skill, self)
+            if base is not None:
+                act = np.clip(base + 0.1 * act, -1.0, 1.0)
         obs, rew, done, info = self._inner.step(act)
         from twin.rewards import shaped_reward
 

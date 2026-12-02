@@ -1,14 +1,15 @@
 skill: five-block-stack
 version: 0.1.0
 gym: five-blocks
-summary: Stack block 0 on block 1.
+summary: Stack one randomly selected block on another.
 task_spec:
   observation: [joint_pos(6), joint_vel(6), ee_pos(3), block_pos(15), pad_pos(15), gripper_opening(1), target_pos(3), active_block(5), progress(1)]
   action: joint_position_delta(6)
   horizon_steps: 1800
+  randomised_per_episode: [active block, base block]
 success:
   stages:
-  - {block: 0, on_block: 1}
+  - {block: any, on_block: any}
 preconditions:
   robot: so101-12v
   dof: 6

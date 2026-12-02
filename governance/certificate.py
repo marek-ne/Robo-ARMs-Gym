@@ -205,7 +205,9 @@ def render_comment(certificate: dict[str, Any]) -> str:
             "Do not read this as a learned policy.",
         ]
     elif certificate.get("mode") == "train":
-        training = [f"- training: PPO `{certificate.get('timesteps')}` steps, then the exam"]
+        training = [
+            f"- training: BC then PPO `{certificate.get('timesteps')}` steps, then the exam"
+        ]
     elif certificate.get("mode") == "eval-zip":
         training = ["- training: none (zip exam only)"]
     else:

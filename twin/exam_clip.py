@@ -18,20 +18,19 @@ for _p in (_here, _cwd):
         sys.path.insert(0, _p)
 
 from twin.gif import encode_gif
-from twin.gym_env import TwinGym, gym_name_of
+from twin.gym_env import TwinGym
 from twin.record import Camera, encode, hide_marker
 
 
 def record_gym(skill: str, policy: str, model, dest: Path, *, seed: int = 0) -> dict:
-    """Drive TwinGym so residual PPO matches the exam, write PNG frames."""
+    """Drive TwinGym so PPO matches the exam, write PNG frames."""
     import mujoco
     from PIL import Image, ImageDraw
 
     from twin.__main__ import _policy_action
     from twin.train import predict_action
 
-    residual = policy == "ppo" and gym_name_of(skill) == "barrier"
-    env = TwinGym(skill=skill, seed=seed, residual=residual)
+    env = TwinGym(skill=skill, seed=seed, residual=False)
     inner = env._inner
     hide_marker(inner.model)
     width, height = 640, 360
