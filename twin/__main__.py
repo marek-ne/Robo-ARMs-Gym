@@ -237,12 +237,13 @@ def _xyz(env, method: str):
 
 
 def cmd_eval(args: argparse.Namespace) -> int:
-    from twin.gym_env import TwinGym
+    from twin.gym_env import TwinGym, gym_name_of
     from twin.train import predict_action
 
     ppo = args.policy == "ppo"
+    residual = ppo and gym_name_of(args.skill) in {"barrier", "five-blocks"}
     env = (
-        TwinGym(skill=args.skill, seed=args.seed, residual=False)
+        TwinGym(skill=args.skill, seed=args.seed, residual=residual)
         if ppo
         else _make_env(args.skill, args.seed)
     )

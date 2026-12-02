@@ -46,8 +46,8 @@ def target_lines(*, gym: str, mode: str | None = None) -> list[str]:
         "- path length (m) and steps: **reported**, not a fail",
     ]
     if mode == "train":
-        lines.append("- training: clone the scripted teacher (BC), short PPO, then the exam")
-        lines.append("- policy zip: `policies/<skill>/*.zip` (absolute joint deltas; this is the arm artifact)")
+        lines.append("- training: clone a residual around the scripted teacher (BC), short PPO, then the exam")
+        lines.append("- policy zip: `policies/<skill>/*.zip` (teacher + 0.1 × net; load it the same way on the arm)")
     elif mode == "eval-zip":
         lines.append("- zip exam: the file in `policies/` is the artifact under test")
     else:
