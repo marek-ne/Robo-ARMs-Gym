@@ -1,8 +1,8 @@
 skill: barrier-carry
 version: 0.1.0
 gym: barrier
-summary: Carry the can over the fence keeping the jaw closed; open it only once the
-  can is past the fence; set it down within 2 cm of pad B.
+summary: Carry the can over the fence with the jaw closed, open it on pad B (2 cm),
+  and prefer a short smooth path.
 task_spec:
   observation:
   - joint_pos(6)
