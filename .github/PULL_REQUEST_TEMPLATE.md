@@ -1,12 +1,19 @@
 ## Skill
 
-<!-- barrier, place, reach, or a new name with gym: set in skill.yaml -->
+<!-- folder name under skills/ -->
+
+## Gym
+
+<!-- reach | place | barrier | aloha-reach | five-blocks -->
 
 ## This pull request
 
 - [ ] Only `skills/<name>/skill.yaml`, `skills/<name>/reward.py`, or `policies/<name>/*.zip`
-- [ ] Spend a GPU job (`/train` or the `train-on-node` label)
+- [ ] `reward.py` (if present) adds to `default`, it does not replace pick/place
+- [ ] I will comment `/train` **once** (or add the `train-on-node` label)
+
+Copy a working manifest from [docs/examples.md](../docs/examples.md).
 
 ## Notes
 
-<!-- What should pass, and which gym the skill uses. -->
+<!-- What should pass. -->

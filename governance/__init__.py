@@ -1,1 +1,1 @@
-"""Train-gate package: diff review, LiteLLM GPU admit, and certificates."""
+"""Train-gate package: diff review, AI-gateway admit, GitHub/node agents, certificates."""

@@ -6,6 +6,10 @@ on:
   pull_request_target:
     types: [labeled]
 
+concurrency:
+  group: train-pr-${{ github.event.issue.number || github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: false
+
 permissions:
   contents: write
   pull-requests: write
@@ -34,7 +38,7 @@ jobs:
               const author = context.payload.issue.user.login;
               const trusted = ['OWNER', 'MEMBER', 'COLLABORATOR'].includes(assoc) || commenter === author;
               if (!trusted) {
-                core.setFailed('Only the pull request author or a collaborator can spend a GPU job.');
+                core.setFailed('Only the pull request author or a collaborator can spend a gym-runner job.');
                 return;
               }
               const number = context.payload.issue.number;
@@ -58,8 +62,28 @@ jobs:
             const full = `${context.repo.owner}/${context.repo.repo}`;
             core.setOutput('same_repo', pull.head.repo.full_name === full ? 'true' : 'false');
 
-  guard:
+  announce:
     needs: resolve
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Ack and ignore duplicate /train
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          python3 -m governance.github_agent --pr "${{ needs.resolve.outputs.pr }}" --kind dedup --run-id "${{ github.run_id }}"
+          python3 -m governance.github_agent --pr "${{ needs.resolve.outputs.pr }}" --kind received
+
+  guard:
+    needs: [resolve, announce]
     runs-on: ubuntu-latest
     outputs:
       skill: ${{ steps.review.outputs.skill }}
@@ -72,15 +96,20 @@ jobs:
           ref: ${{ github.event.repository.default_branch }}
           fetch-depth: 0
           persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
       - name: Fetch pull request
         run: git fetch --no-tags origin "pull/${{ needs.resolve.outputs.pr }}/head"
+      - name: Install PyYAML
+        run: python3 -m pip install pyyaml
       - id: review
         run: |
           set -euo pipefail
-          python -m governance.guard \
+          python3 -m governance.guard \
             --base "origin/${{ github.event.repository.default_branch }}" \
             --head FETCH_HEAD > decision.json
-          python - <<'PY'
+          python3 - <<'PY'
           import json, os
           decision = json.load(open("decision.json", encoding="utf-8"))
           if not decision.get("ok"):
@@ -91,6 +120,14 @@ jobs:
               handle.write(f"mode={decision['mode']}\n")
               handle.write(f"model={decision.get('model') or ''}\n")
           PY
+      - name: Comment refusal
+        if: failure()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          reason=$(python3 -c 'import json; print(json.load(open("decision.json")).get("reason","refused"))' 2>/dev/null || echo "diff not allowed")
+          python3 -m governance.github_agent --pr "${{ needs.resolve.outputs.pr }}" --kind refused --reason "$reason"
 
   quota:
     needs: [resolve, guard]
@@ -100,13 +137,23 @@ jobs:
         with:
           ref: ${{ github.event.repository.default_branch }}
           persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
       - name: One job per user per week
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
           gh api "repos/${{ github.repository }}/actions/workflows/train.yml/runs?per_page=50" > runs.json
-          python -m governance.quota --actor "${{ needs.resolve.outputs.actor }}" --runs runs.json
+          python3 -m governance.quota --actor "${{ needs.resolve.outputs.actor }}" --runs runs.json
+      - name: Comment quota
+        if: failure()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          python3 -m governance.github_agent --pr "${{ needs.resolve.outputs.pr }}" --kind refused --reason "quota: one successful train per GitHub user each week"
 
   snyk:
     needs: [resolve, guard, quota]
@@ -130,7 +177,7 @@ jobs:
             exit 1
           fi
       - name: Install dependencies
-        run: python -m pip install -r requirements.txt
+        run: python3 -m pip install -r requirements.txt
       - name: Snyk Open Source
         env:
           SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
@@ -139,7 +186,7 @@ jobs:
         env:
           PR_SHA: ${{ needs.resolve.outputs.sha }}
         run: |
-          python - <<'PY'
+          python3 - <<'PY'
           import json, os
           json.dump(
               {"status": "passed", "project": "robo-arm-gym", "commit": os.environ["PR_SHA"]},
@@ -155,6 +202,9 @@ jobs:
     needs: [resolve, guard, snyk]
     runs-on: [self-hosted, robo-arm]
     timeout-minutes: 120
+    env:
+      ROBOARM_ADMIT_TIMEOUT_S: "2700"
+      ROBOARM_ADMIT_INTERVAL_S: "30"
     steps:
       - name: Trusted gate
         uses: actions/checkout@v4
@@ -172,13 +222,16 @@ jobs:
         with:
           name: snyk-receipt
           path: receipt
-      - name: Admit through LiteLLM
+      - name: Admit through the AI gateway (wait if busy)
         working-directory: trusted
         env:
           AI_GATEWAY_KEY: ${{ secrets.AI_GATEWAY_KEY }}
           AI_GATEWAY_BASE_URL: ${{ secrets.AI_GATEWAY_BASE_URL }}
           ROBOARM_GPU_MODEL: robo-arm-gpu-probe
-        run: python3 -m governance.admit --receipt "$RUNNER_TEMP/gateway.json"
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          GITHUB_RUN_ID: ${{ github.run_id }}
+        run: python3 -m governance.admit --wait --pr "${{ needs.resolve.outputs.pr }}" --receipt "$RUNNER_TEMP/gateway.json"
       - name: Train or eval without gateway credentials
         env:
           MODE: ${{ needs.guard.outputs.mode }}
@@ -190,6 +243,12 @@ jobs:
           trusted/governance/run_job.sh \
             "$PWD/trusted" "$PWD/pr" "$MODE" "$GYM" "$SKILL" "$MODEL" \
             "$PWD/receipt/snyk.json" "$RUNNER_TEMP/gateway.json" "$PWD/certificate.json"
+      - name: Release the gym runner
+        if: always()
+        working-directory: trusted
+        env:
+          GITHUB_RUN_ID: ${{ github.run_id }}
+        run: python3 -m governance.node_agent release --run-id "${{ github.run_id }}" || true
       - name: Comment
         if: always()
         env:

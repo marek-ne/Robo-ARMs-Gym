@@ -46,9 +46,9 @@ A pull request may add or change only:
 - `skills/<name>/reward.py`
 - `policies/<name>/*.zip`
 
-Comment `/train` or add the label `train-on-node`. The job runs only after Snyk Open Source and a LiteLLM probe that got an answer from Node D with the GPU card free. The merge bar is in the skill manifest: at least 80% over 50 episodes.
+Comment `/train` once, or add the label `train-on-node`. The AI gateway admits a gym runner (it waits if every runner is busy). Merge bar: Snyk passed and success ≥ 80% over 50 episodes.
 
-[GOVERNANCE.md](GOVERNANCE.md) · [CONTRIBUTING.md](CONTRIBUTING.md)
+[Examples](docs/examples.md) · [Contributing](CONTRIBUTING.md) · [Governance](GOVERNANCE.md) · [Agents](docs/agents.md)
 
 ## Skills
 
@@ -67,8 +67,9 @@ Comment `/train` or add the label `train-on-node`. The job runs only after Snyk 
 | `skills/` | Manifest, schema, and registry |
 | `urdf/so101/` | SO-101 model |
 | `urdf/alohamini2/` | AlohaMini2 URDF and meshes |
-| `governance/` | Diff guard, LiteLLM admit, certificate |
+| `governance/` | Diff guard, AI-gateway admit, GitHub and node agents, certificate |
+| `docs/examples.md` | Copy-paste skill, reward, and `/train` |
 | `docs/images/` | Stills on this page |
-| `videos/twin/` | Barrier demo |
+| `videos/twin/` | Barrier and five-block clips |
 
 SO-101 meshes and URDF: [TheRobotStudio/SO-ARM100](https://github.com/TheRobotStudio/SO-ARM100), commit `a758567`, Apache-2.0. AlohaMini2: [liyiteng/AlohaMini](https://github.com/liyiteng/AlohaMini), commit `17c6a98`, Apache-2.0. See `NOTICE`.

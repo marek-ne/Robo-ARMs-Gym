@@ -42,6 +42,16 @@ class GuardTests(unittest.TestCase):
         decision = review(["skills/reach/skill.yaml", "skills/place/skill.yaml"])
         self.assertFalse(decision["ok"])
 
+    def test_five_blocks_gym_is_allowed(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            skill = root / "skills" / "shuttle"
+            skill.mkdir(parents=True)
+            (skill / "skill.yaml").write_text("skill: shuttle\ngym: five-blocks\n", encoding="utf-8")
+            decision = decide(root, ["skills/shuttle/skill.yaml"])
+        self.assertTrue(decision["ok"], decision)
+        self.assertEqual(decision["gym"], "five-blocks")
+
     def test_gym_field_selects_the_twin(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -64,7 +74,7 @@ class AdmitTests(unittest.TestCase):
         self.assertEqual(receipt["reason"], "cloud-fallback")
         self.assertNotIn("sk-super-secret", json.dumps(receipt))
 
-    def test_vllm_holds_the_card(self) -> None:
+    def test_busy_card_is_public_busy(self) -> None:
         def probe(base: str, key: str, model: str) -> dict:
             return {"model": "robo-arm-gpu-probe", "header_model": "", "request_id": "req-2", "probe_latency_ms": 8}
 
@@ -74,7 +84,10 @@ class AdmitTests(unittest.TestCase):
             gpu=lambda: {"free_mib": 20000, "processes": ["VLLM::EngineCore"]},
         )
         self.assertFalse(receipt["admitted"])
-        self.assertEqual(receipt["reason"], "vllm-holding-gpu")
+        self.assertEqual(receipt["reason"], "busy")
+        blob = json.dumps(receipt).lower()
+        self.assertNotIn("vllm", blob)
+        self.assertNotIn("node-d", blob)
 
     def test_local_probe_and_free_card_admits(self) -> None:
         def probe(base: str, key: str, model: str) -> dict:
@@ -87,9 +100,12 @@ class AdmitTests(unittest.TestCase):
 
         receipt = admit(key="sk-super-secret", probe=probe, gpu=lambda: {"free_mib": 12000, "processes": []})
         self.assertTrue(receipt["admitted"])
-        self.assertEqual(receipt["worker"], "node-d")
+        self.assertEqual(receipt["worker"], "gym-runner")
+        self.assertEqual(receipt["model"], "gym-probe")
         self.assertEqual(receipt["request_id"], "req-3")
         self.assertNotIn("sk-super-secret", json.dumps(receipt))
+        self.assertNotIn("node-d", json.dumps(receipt).lower())
+        self.assertNotIn("gpu_free_mib", receipt)
 
     def test_missing_key_does_not_call_the_probe(self) -> None:
         called = {"n": 0}
@@ -144,7 +160,10 @@ class CertificateTests(unittest.TestCase):
         comment = render_comment(certificate)
         self.assertNotIn("sk-secret", comment)
         self.assertNotIn("snyk-secret", comment)
+        self.assertNotIn("node-d", comment.lower())
+        self.assertNotIn("node d", comment.lower())
         self.assertIn("pass", comment)
+        self.assertIn("gym-runner", comment)
         self.assertEqual(public_mapping({"api_key": "x"}), {"status": "absent"})
 
 

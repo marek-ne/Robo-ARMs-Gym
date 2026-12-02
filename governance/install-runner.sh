@@ -1,16 +1,11 @@
 #!/usr/bin/env bash
-# Register a self-hosted runner on Node D. Run this on Node D, not in the public tree's CI.
-# Requires: gh auth, a user that can read the GPU, and nvidia-smi.
+# Register a self-hosted GitHub Actions runner for Robo ARM(s) Gym.
+# Run this on the gym-runner machine, not in CI.
 set -euo pipefail
 
 REPO="${ROBOARM_RUNNER_REPO:-marek-ne/Robo-ARMs-Gym}"
-NAME="${ROBOARM_RUNNER_NAME:-robo-arm-node-d}"
+NAME="${ROBOARM_RUNNER_NAME:-robo-arm-gym}"
 DIR="${ROBOARM_RUNNER_DIR:-$HOME/actions-runner-robo-arm}"
-
-if ! command -v nvidia-smi >/dev/null; then
-  echo "nvidia-smi is not on this machine. The runner belongs on the GPU node." >&2
-  exit 1
-fi
 
 mkdir -p "$DIR"
 cd "$DIR"
@@ -28,3 +23,4 @@ TOKEN=$(gh api -X POST "repos/${REPO}/actions/runners/registration-token" --jq .
 ./config.sh --url "https://github.com/${REPO}" --token "$TOKEN" --name "$NAME" --labels "robo-arm,gpu" --unattended --replace
 echo "Start it with: cd $DIR && ./run.sh"
 echo "Or install the service from this directory: sudo ./svc.sh install && sudo ./svc.sh start"
+echo "On that machine also run: python3 -m governance.node_agent serve"

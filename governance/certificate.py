@@ -9,6 +9,8 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
+from governance.messages import certificate_footer
+from governance.public import WORKER, public_reason, publicize_receipt, scrub
 from governance.redact import public_mapping
 
 MIN_RATE = 0.8
@@ -74,7 +76,7 @@ def build_certificate(
     min_episodes: int = MIN_EPISODES,
 ) -> dict[str, Any]:
     snyk_public = public_mapping(snyk)
-    gateway_public = public_mapping(gateway)
+    gateway_public = publicize_receipt(gateway) if isinstance(gateway, dict) else public_mapping(gateway)
     digest = ""
     if checkpoint:
         path = Path(checkpoint)
@@ -122,12 +124,11 @@ def render_comment(certificate: dict[str, Any]) -> str:
         f"- checkpoint sha256: `{certificate.get('checkpoint_sha256') or 'n/a'}`",
         f"- git sha: `{certificate.get('git_sha') or 'n/a'}`",
         f"- snyk: `{snyk.get('status')}`",
-        f"- gateway: `{gateway.get('reason')}` model `{gateway.get('model')}` worker `{gateway.get('worker')}`",
+        f"- gateway: `{public_reason(gateway.get('reason'))}` runner `{gateway.get('worker') or WORKER}`",
         "",
-        "Merge bar: Snyk passed, LiteLLM confirmed Node D, the card was free, and the eval is at least "
-        f"{certificate.get('min_success_rate')} over {certificate.get('min_episodes')} episodes.",
+        certificate_footer(certificate),
     ]
-    return "\n".join(lines) + "\n"
+    return scrub("\n".join(lines) + "\n")
 
 
 def stamp_manifest(repo: Path, certificate: dict[str, Any], *, version: str | None = None) -> dict[str, Any] | None:

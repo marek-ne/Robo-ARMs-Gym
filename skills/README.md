@@ -15,7 +15,7 @@ skills/
 
 ## Manifest
 
-Required blocks (see `schema.json` and WI-0.1 in `docs/IMPLEMENTATION_PLAN.md`):
+Required blocks (see `schema.json` and [docs/examples.md](../docs/examples.md)):
 
 | Block | Role |
 |-------|------|
