@@ -5,11 +5,13 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import shutil
 import subprocess
 from pathlib import Path
 from typing import Any
 
 from governance.messages import certificate_footer
+from governance.metrics import target_lines
 from governance.public import WORKER, public_reason, publicize_receipt, scrub
 from governance.redact import public_mapping
 
@@ -48,6 +50,10 @@ def gate_passes(
     gateway: dict[str, Any] | None,
     min_rate: float = MIN_RATE,
     min_episodes: int = MIN_EPISODES,
+    mode: str | None = None,
+    skipped_ppo: bool = False,
+    timesteps: int | None = None,
+    checkpoint: str | None = None,
 ) -> bool:
     if not isinstance(snyk, dict) or snyk.get("status") != "passed":
         return False
@@ -57,7 +63,31 @@ def gate_passes(
         return False
     if success_rate < min_rate:
         return False
+    if mode == "train":
+        if skipped_ppo:
+            return False
+        if not timesteps:
+            return False
+        if not checkpoint or not Path(checkpoint).is_file():
+            return False
     return True
+
+
+def install_policy_zip(repo: Path, skill: str, src: Path) -> Path:
+    """Copy a trained zip into policies/<skill>/ so GitHub can store it."""
+    dest_dir = repo / "policies" / skill
+    dest_dir.mkdir(parents=True, exist_ok=True)
+    dest = dest_dir / src.name
+    shutil.copy2(src, dest)
+    return dest
+
+
+def public_checkpoint_uri(repo: Path, checkpoint: str | Path) -> str:
+    path = Path(checkpoint)
+    try:
+        return path.resolve().relative_to(repo.resolve()).as_posix()
+    except ValueError:
+        return path.as_posix()
 
 
 def build_certificate(
@@ -97,9 +127,16 @@ def build_certificate(
         gateway=gateway_public,
         min_rate=min_rate,
         min_episodes=min_episodes,
+        mode=mode,
+        skipped_ppo=bool(skipped_ppo),
+        timesteps=timesteps,
+        checkpoint=checkpoint,
     )
     if n_success is None and n_episodes:
         n_success = int(round(float(success_rate) * int(n_episodes)))
+    policy_uri = ""
+    if checkpoint:
+        policy_uri = public_checkpoint_uri(repo, checkpoint)
     return {
         "skill": skill,
         "gym": gym,
@@ -116,6 +153,7 @@ def build_certificate(
         "clip_success": clip_success,
         "clip_error": clip_error or "",
         "checkpoint": checkpoint,
+        "policy_uri": policy_uri,
         "checkpoint_sha256": digest,
         "git_sha": git_sha(repo),
         "snyk": snyk_public,
@@ -166,15 +204,20 @@ def render_comment(certificate: dict[str, Any]) -> str:
         training = ["- training: none (zip exam only)"]
     else:
         training = ["- training: none (scripted exam)"]
+    uri = certificate.get("policy_uri") or ""
+    if uri:
+        training.append(f"- policy zip: `{uri}`")
     lines = [
         f"## Train certificate — {passed}",
+        "",
+        *target_lines(gym=str(certificate.get("gym") or ""), mode=str(certificate.get("mode") or "")),
         "",
         "### Exam (this is the score)",
         "",
         f"- kind: {_exam_kind(certificate)}",
         f"- result: **{n_ok}/{n_ep}** succeeded (`{rate}`)",
         f"- pass bar: ≥ `{certificate.get('min_success_rate')}` over `{certificate.get('min_episodes')}` episodes",
-        f"- mean distance: `{certificate.get('mean_distance_cm')}` cm",
+        f"- mean distance: `{certificate.get('mean_distance_cm')}` cm (reported; gate is success rate, not this mean)",
         f"- {clip_line}",
         "",
         "### Skill",
@@ -215,7 +258,7 @@ def stamp_manifest(repo: Path, certificate: dict[str, Any], *, version: str | No
     current = yaml.safe_load(manifest_path.read_text(encoding="utf-8")) or {}
     pinned = version or str(current.get("version") or "0.1.0")
     eval_id = f"eval-{certificate.get('git_sha') or 'local'}-{skill}"
-    checkpoint = certificate.get("checkpoint") or f"twin:{certificate.get('policy')}"
+    checkpoint = certificate.get("policy_uri") or certificate.get("checkpoint") or f"twin:{certificate.get('policy')}"
     return write_certificate(
         skill,
         pinned,

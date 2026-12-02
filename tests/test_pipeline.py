@@ -16,6 +16,7 @@ from governance.admit import wait_for_capacity
 from governance.github_agent import dedup, render
 from governance.node_agent import begin_reserve, handle_probe, make_handler, status
 from governance.public import scrub
+from governance.metrics import EXAM_EPISODES, GOAL_WITHIN_M, MIN_SUCCESS_RATE
 from governance.publish_exam import append_clip_markdown, publish
 from twin.gif import encode_gif
 from twin.paths import repo_root
@@ -264,8 +265,16 @@ class PublicDocsTests(unittest.TestCase):
 
     def test_guide_has_the_visitor_sections(self) -> None:
         text = (repo_root() / "docs" / "GUIDE.md").read_text(encoding="utf-8").lower()
-        for heading in ("what you need to know", "how you get there", "what's available", "what is expected", "output"):
+        for heading in ("what you need to know", "how you get there", "what's available", "what is expected", "output", "target metrics"):
             self.assertIn(heading, text)
+
+    def test_target_metrics_are_the_exam_bar(self) -> None:
+        self.assertEqual(EXAM_EPISODES, 50)
+        self.assertEqual(MIN_SUCCESS_RATE, 0.8)
+        self.assertEqual(GOAL_WITHIN_M, 0.02)
+        guide = (repo_root() / "docs" / "GUIDE.md").read_text(encoding="utf-8")
+        self.assertIn("≥ 0.8", guide)
+        self.assertIn("2 cm", guide)
 
     def test_scrub_strips_hosts(self) -> None:
         self.assertEqual(scrub("Node D at 192.168.0.119 with vLLM"), "runner at runner with runner")

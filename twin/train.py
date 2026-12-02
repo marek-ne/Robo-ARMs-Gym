@@ -208,36 +208,28 @@ def train(
 
     bc_samples = 0
     bc_rate = None
-    skipped_ppo = False
-    if residual and not resume:
-        bc_rate = _eval_success(
-            model, skill, episodes=12, seed=seed + 3, residual=True
-        )
-        skipped_ppo = bc_rate >= 0.85
-    if bc_steps and not resume and not skipped_ppo:
+    if bc_steps and not resume:
         bc_samples = _bc_warmup(model, skill, steps=bc_steps, seed=seed)
         if bc_samples:
             bc_rate = _eval_success(
                 model, skill, episodes=20, seed=seed + 17, residual=residual
             )
-            skipped_ppo = bc_rate >= 0.85
 
-    if not skipped_ppo:
-        model.learn(
-            total_timesteps=total_timesteps,
-            log_interval=1,
-            tb_log_name=skill,
-            progress_bar=False,
-        )
+    model.learn(
+        total_timesteps=total_timesteps,
+        log_interval=1,
+        tb_log_name=skill,
+        progress_bar=False,
+    )
     final_path = run_dir / f"{skill}-ppo-{stamp}"
     model.save(str(final_path))
     zip_path = Path(str(final_path) + ".zip")
     env.close()
 
-    uri = f"robo-arm/checkpoints/twin/{skill}/{zip_path.name}"
+    uri = f"policies/{skill}/{zip_path.name}"
     result = {
         "skill": skill,
-        "timesteps": 0 if skipped_ppo else total_timesteps,
+        "timesteps": total_timesteps,
         "n_envs": n_envs,
         "device": device,
         "checkpoint": str(zip_path),
@@ -248,7 +240,8 @@ def train(
         "bc_steps": bc_steps,
         "bc_samples": bc_samples,
         "bc_success_rate": bc_rate,
-        "skipped_ppo": skipped_ppo,
+        "skipped_ppo": False,
+        "residual": residual,
     }
     (run_dir / "run.json").write_text(json.dumps(result, indent=2) + "\n")
 

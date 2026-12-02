@@ -19,7 +19,7 @@ One skill. Diff may contain only:
 | File | `/train` does |
 | --- | --- |
 | `skills/<name>/skill.yaml` | Scripted eval, 50 episodes |
-| `skills/<name>/reward.py` | PPO, then 50 episodes |
+| `skills/<name>/reward.py` | PPO 50k steps, 50-episode exam, zip in `policies/<name>/` |
 | `policies/<name>/*.zip` | Eval that zip |
 
 `reward.py`: `reward(obs, action, info, default) -> float`, **add to** `default`.

@@ -15,7 +15,7 @@ Left: can over a fence. Right: five blocks. Click for mp4.
 
 ## What you need to know
 
-- **The score is 50 exam episodes**, not training. Pass = **≥ 80%**. The `/train` comment has the full numbers and a GIF on GitHub.
+- **The score is 50 exam episodes**, not training. Pass = **≥ 80%** (40/50), goal **2 cm**. A `reward.py` PR must run PPO (50k steps) and leave a zip in `policies/<skill>/`.
 - **`/train` is one comment.** If the job is waiting, leave it.
 - **Your PR may contain only** `skills/<name>/skill.yaml`, optional `reward.py`, or `policies/<name>/*.zip`.
 - **Pick a gym:**
@@ -31,7 +31,7 @@ Left: can over a fence. Right: five blocks. Click for mp4.
 | You send | What happens on `/train` |
 | --- | --- |
 | `skill.yaml` only | Scripted **exam**, 50 episodes |
-| yaml + `reward.py` | PPO, **then** the exam. Does not pass `barrier` from scratch |
+| yaml + `reward.py` | PPO **50k steps**, then the exam, then `policies/<skill>/*.zip`. Does not pass `barrier` from scratch |
 | `*.zip` | Exam that zip, 50 episodes |
 
 Copy-paste: [docs/examples.md](docs/examples.md). Full page: [docs/GUIDE.md](docs/GUIDE.md).

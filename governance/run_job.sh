@@ -35,12 +35,9 @@ python -m pip install -e "$PR" >/tmp/roboarm-pip.log
 
 CKPT=""
 POLICY="scripted"
-rm -f /tmp/roboarm-train-meta.json /tmp/roboarm-exam.json /tmp/roboarm-exam.gif /tmp/roboarm-exam.mp4
+rm -f /tmp/roboarm-train-meta.json /tmp/roboarm-exam.json /tmp/roboarm-exam.gif /tmp/roboarm-exam.mp4 /tmp/roboarm-policy.zip
 if [[ "$MODE" == "train" ]]; then
   STEPS=50000
-  if [[ "$GYM" == "barrier" ]]; then
-    STEPS=2048
-  fi
   python -m twin train --skill "$SKILL" --steps "$STEPS" --no-catalog
   CKPT=$(python - <<'PY'
 import json
@@ -82,9 +79,19 @@ import json
 import sys
 from pathlib import Path
 
-from governance.certificate import build_certificate, render_comment, stamp_manifest
+from governance.certificate import (
+    build_certificate,
+    install_policy_zip,
+    render_comment,
+    stamp_manifest,
+)
 
 skill, gym, policy, ckpt, snyk_path, gateway_path, repo, out, mode = sys.argv[1:10]
+repo_path = Path(repo)
+if mode == "train" and ckpt and Path(ckpt).is_file():
+    dest = install_policy_zip(repo_path, skill, Path(ckpt))
+    ckpt = str(dest)
+    Path("/tmp/roboarm-policy.zip").write_bytes(dest.read_bytes())
 eval_doc = json.loads(Path("/tmp/roboarm-eval.json").read_text(encoding="utf-8"))
 meta = {}
 meta_path = Path("/tmp/roboarm-train-meta.json")
@@ -108,7 +115,7 @@ certificate = build_certificate(
     checkpoint=ckpt or None,
     snyk=json.loads(Path(snyk_path).read_text(encoding="utf-8")),
     gateway=json.loads(Path(gateway_path).read_text(encoding="utf-8")),
-    repo=Path(repo),
+    repo=repo_path,
     policy=policy,
     mode=mode,
     skipped_ppo=bool(meta.get("skipped_ppo")),
@@ -121,6 +128,6 @@ certificate = build_certificate(
 dest = Path(out)
 dest.write_text(json.dumps(certificate, indent=2) + "\n", encoding="utf-8")
 dest.with_suffix(".md").write_text(render_comment(certificate), encoding="utf-8")
-stamp_manifest(Path(repo), certificate)
+stamp_manifest(repo_path, certificate)
 print(json.dumps({"passed": certificate["passed"]}))
 PY

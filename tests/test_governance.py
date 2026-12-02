@@ -9,7 +9,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from governance.admit import admit
-from governance.certificate import build_certificate, gate_passes, render_comment
+from governance.certificate import build_certificate, gate_passes, install_policy_zip, render_comment
 from governance.guard import decide, review
 from governance.quota import within_quota
 from governance.redact import public_mapping
@@ -167,10 +167,14 @@ class CertificateTests(unittest.TestCase):
         self.assertIn("50-episode scripted exam", comment)
         self.assertIn("50/50", comment)
         self.assertIn("Exam (this is the score)", comment)
+        self.assertIn("Target metrics", comment)
+        self.assertIn("≥ 0.8", comment)
         self.assertEqual(public_mapping({"api_key": "x"}), {"status": "absent"})
 
-    def test_comment_says_when_ppo_was_skipped(self) -> None:
+    def test_skipped_ppo_cannot_pass_train_mode(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
+            zip_path = Path(tmp) / "fake.zip"
+            zip_path.write_bytes(b"zip")
             certificate = build_certificate(
                 skill="barrier",
                 gym="barrier",
@@ -178,22 +182,66 @@ class CertificateTests(unittest.TestCase):
                 n_episodes=50,
                 n_success=50,
                 mean_distance_cm=1.2,
-                checkpoint=None,
+                checkpoint=str(zip_path),
                 snyk={"status": "passed"},
                 gateway={"admitted": True, "reason": "ok", "waited_s": 12},
                 repo=Path(tmp),
                 policy="ppo",
                 mode="train",
                 skipped_ppo=True,
+                timesteps=0,
                 bc_success_rate=1.0,
                 clip_ok=True,
                 clip_success=True,
             )
+        self.assertFalse(certificate["passed"])
         comment = render_comment(certificate)
         self.assertIn("PPO was not run", comment)
         self.assertIn("Do not read this as a learned policy", comment)
-        self.assertIn("one episode recorded (PASS)", comment)
-        self.assertIn("waited: `12` s", comment)
+
+    def test_train_mode_pass_needs_zip_and_timesteps(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            src = root / "src.zip"
+            src.write_bytes(b"policy")
+            dest = install_policy_zip(root, "barrier-carry", src)
+            self.assertEqual(dest, root / "policies" / "barrier-carry" / "src.zip")
+            fail = build_certificate(
+                skill="barrier-carry",
+                gym="barrier",
+                success_rate=1.0,
+                n_episodes=50,
+                mean_distance_cm=0.6,
+                checkpoint=None,
+                snyk={"status": "passed"},
+                gateway={"admitted": True, "reason": "ok"},
+                repo=root,
+                policy="ppo",
+                mode="train",
+                skipped_ppo=False,
+                timesteps=50_000,
+            )
+            self.assertFalse(fail["passed"])
+            certificate = build_certificate(
+                skill="barrier-carry",
+                gym="barrier",
+                success_rate=1.0,
+                n_episodes=50,
+                mean_distance_cm=0.6,
+                checkpoint=str(dest),
+                snyk={"status": "passed"},
+                gateway={"admitted": True, "reason": "ok"},
+                repo=root,
+                policy="ppo",
+                mode="train",
+                skipped_ppo=False,
+                timesteps=50_000,
+            )
+        self.assertTrue(certificate["passed"])
+        self.assertEqual(certificate["policy_uri"], "policies/barrier-carry/src.zip")
+        comment = render_comment(certificate)
+        self.assertIn("policies/barrier-carry/src.zip", comment)
+        self.assertIn("50000", comment)
 
 
 class RewardTests(unittest.TestCase):

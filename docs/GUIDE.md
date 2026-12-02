@@ -48,12 +48,37 @@ One skill per PR. Do not mix a zip and a `reward.py`. Set `gym:` when the folder
 | `five-blocks` | 1800 | Will not certify at 50k |
 | `aloha-reach` | short | Scripted left-arm reach |
 
-### What is expected (the bar)
+### Target metrics (the bar)
+
+Every `/train` exam (this is the score):
+
+| Metric | Target |
+| --- | --- |
+| Episodes | **50** |
+| Success rate | **≥ 0.8** (at least 40/50) |
+| Goal distance | **2 cm** (`0.02 m`) |
+| Snyk | passed |
+| Gym runner | admitted |
+| PPO (`reward.py` PRs) | **50000 steps**, then the exam. Skip is a fail. |
+| Policy zip | `policies/<skill>/*.zip` on GitHub |
+
+One successful episode:
+
+| Gym | Success | Fail if |
+| --- | --- | --- |
+| `barrier` | Can within 2 cm of pad B, on the table, jaw open, 600 steps | Fence contact, can off table |
+| `place` | Block within 2 cm of pad B, on the table, jaw open, 600 steps | Off table, horizon |
+| `reach` | End-effector within 2 cm, 300 steps | Horizon |
+| `aloha-reach` | Left wrist within 2 cm | Horizon |
+| `five-blocks` | Every `success.stages` row, 1800 steps | Horizon |
+
+Mean distance is **reported**, not a gate. Barrier PPO is residual (scripted teacher + 0.1 × net); load that zip the same way on the arm.
+
+### What is expected (the PR)
 
 - Diff is only those skill files. No `twin/` or `.github/` in the same PR.
 - `reward.py` is `def reward(obs, action, info, default) -> float` and **adds to** `default`.
 - `/train` **once**. One successful job per GitHub user per week.
-- Pass: Snyk ok, a gym runner admitted, **≥ 0.8 over 50 exam episodes**.
 - Busy runner is not a fail. The job waits.
 
 ### Output

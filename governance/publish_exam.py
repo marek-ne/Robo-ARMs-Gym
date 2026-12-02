@@ -33,6 +33,9 @@ def append_clip_markdown(comment_md: Path, urls: dict[str, str]) -> None:
     if urls.get("mp4"):
         extra.append(f"[Download mp4]({urls['mp4']})")
         extra.append("")
+    if urls.get("zip"):
+        extra.append(f"[Policy zip]({urls['zip']})")
+        extra.append("")
     if not urls:
         extra.append("Exam clip: not published.")
         extra.append("")
@@ -47,6 +50,7 @@ def publish(
     skill: str,
     gif: Path | None,
     mp4: Path | None,
+    zip_path: Path | None = None,
     comment_md: Path,
     run_id: str,
     token: str,
@@ -63,6 +67,7 @@ def publish(
     work.mkdir(parents=True)
     dest = work / "videos" / "exam"
     dest.mkdir(parents=True)
+    policy_dir = work / "policies" / skill
     branch = f"exam/pr-{pr}"
     copied = False
     if gif and gif.is_file():
@@ -75,6 +80,12 @@ def publish(
         target.write_bytes(mp4.read_bytes())
         copied = True
         urls["mp4"] = f"https://github.com/{repo}/blob/{branch}/videos/exam/{target.name}"
+    if zip_path and zip_path.is_file() and zip_path.stat().st_size > 0:
+        policy_dir.mkdir(parents=True, exist_ok=True)
+        target = policy_dir / f"{skill}-{run_id}.zip"
+        target.write_bytes(zip_path.read_bytes())
+        copied = True
+        urls["zip"] = f"https://github.com/{repo}/blob/{branch}/policies/{skill}/{target.name}"
     if not copied:
         append_clip_markdown(comment_md, {})
         return {}
@@ -85,6 +96,8 @@ def publish(
         _run(["git", "config", "user.email", "robo-arms-gym@users.noreply.github.com"], cwd=work, env=env)
         _run(["git", "config", "user.name", "Robo-ARMs-Gym"], cwd=work, env=env)
         _run(["git", "add", "videos/exam"], cwd=work, env=env)
+        if policy_dir.is_dir():
+            _run(["git", "add", f"policies/{skill}"], cwd=work, env=env)
         _run(["git", "commit", "-m", f"Exam clip for PR {pr} skill {skill}"], cwd=work, env=env)
         _run(["git", "branch", "-M", branch], cwd=work, env=env)
         _run(["git", "remote", "add", "origin", remote], cwd=work, env=env)
@@ -107,6 +120,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--skill", required=True)
     parser.add_argument("--gif", default="")
     parser.add_argument("--mp4", default="")
+    parser.add_argument("--zip", default="")
     parser.add_argument("--comment", required=True)
     parser.add_argument("--run-id", default=os.environ.get("GITHUB_RUN_ID") or "local")
     args = parser.parse_args(argv)
@@ -114,12 +128,14 @@ def main(argv: list[str] | None = None) -> int:
     token = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN") or ""
     gif = Path(args.gif) if args.gif else None
     mp4 = Path(args.mp4) if args.mp4 else None
+    zip_file = Path(args.zip) if args.zip else None
     urls = publish(
         repo=repo,
         pr=args.pr,
         skill=args.skill,
         gif=gif,
         mp4=mp4,
+        zip_path=zip_file,
         comment_md=Path(args.comment),
         run_id=str(args.run_id),
         token=token,
