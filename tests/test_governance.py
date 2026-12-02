@@ -164,7 +164,36 @@ class CertificateTests(unittest.TestCase):
         self.assertNotIn("node d", comment.lower())
         self.assertIn("pass", comment)
         self.assertIn("gym-runner", comment)
+        self.assertIn("50-episode scripted exam", comment)
+        self.assertIn("50/50", comment)
+        self.assertIn("Exam (this is the score)", comment)
         self.assertEqual(public_mapping({"api_key": "x"}), {"status": "absent"})
+
+    def test_comment_says_when_ppo_was_skipped(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            certificate = build_certificate(
+                skill="barrier",
+                gym="barrier",
+                success_rate=1.0,
+                n_episodes=50,
+                n_success=50,
+                mean_distance_cm=1.2,
+                checkpoint=None,
+                snyk={"status": "passed"},
+                gateway={"admitted": True, "reason": "ok", "waited_s": 12},
+                repo=Path(tmp),
+                policy="ppo",
+                mode="train",
+                skipped_ppo=True,
+                bc_success_rate=1.0,
+                clip_ok=True,
+                clip_success=True,
+            )
+        comment = render_comment(certificate)
+        self.assertIn("PPO was not run", comment)
+        self.assertIn("Do not read this as a learned policy", comment)
+        self.assertIn("one episode recorded (PASS)", comment)
+        self.assertIn("waited: `12` s", comment)
 
 
 class RewardTests(unittest.TestCase):

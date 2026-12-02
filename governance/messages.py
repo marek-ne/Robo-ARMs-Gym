@@ -101,7 +101,7 @@ def refused(*, reason: str) -> str:
 def certificate_footer(certificate: dict[str, Any]) -> str:
     gateway = certificate.get("gateway") or {}
     return scrub(
-        "Merge bar: Snyk passed, the AI gateway admitted a gym runner, and the eval is at least "
+        "Merge bar: Snyk passed, the AI gateway admitted a gym runner, and the 50-episode exam is at least "
         f"{certificate.get('min_success_rate')} over {certificate.get('min_episodes')} episodes. "
         f"Gateway: `{public_reason(gateway.get('reason'))}`."
     )

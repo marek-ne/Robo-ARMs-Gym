@@ -16,6 +16,8 @@ from governance.admit import wait_for_capacity
 from governance.github_agent import dedup, render
 from governance.node_agent import begin_reserve, handle_probe, make_handler, status
 from governance.public import scrub
+from governance.publish_exam import append_clip_markdown, publish
+from twin.gif import encode_gif
 from twin.paths import repo_root
 
 
@@ -196,6 +198,49 @@ class NodeAgentTests(unittest.TestCase):
         finally:
             httpd.shutdown()
             httpd.server_close()
+
+
+class ExamClipTests(unittest.TestCase):
+    def test_gif_from_pngs(self) -> None:
+        from PIL import Image
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for i in range(4):
+                Image.new("RGB", (32, 24), (i * 40, 10, 20)).save(root / f"frame-{i:04d}.png")
+            out = root / "exam.gif"
+            encode_gif(root, out, max_frames=4, width=32)
+            self.assertTrue(out.is_file())
+            self.assertGreater(out.stat().st_size, 20)
+
+    def test_publish_appends_raw_gif(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            gif = Path(tmp) / "exam.gif"
+            gif.write_bytes(b"GIF89a")
+            comment = Path(tmp) / "certificate.md"
+            comment.write_text("## Train certificate — pass\n", encoding="utf-8")
+            with unittest.mock.patch("governance.publish_exam._run"):
+                urls = publish(
+                    repo="marek-ne/Robo-ARMs-Gym",
+                    pr="7",
+                    skill="barrier",
+                    gif=gif,
+                    mp4=None,
+                    comment_md=comment,
+                    run_id="99",
+                    token="t",
+                )
+            body = comment.read_text(encoding="utf-8")
+            self.assertIn("raw.githubusercontent.com/marek-ne/Robo-ARMs-Gym/exam/pr-7/", urls["gif"])
+            self.assertIn("![exam](", body)
+            self.assertIn("## Exam clip", body)
+
+    def test_append_without_files(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            comment = Path(tmp) / "c.md"
+            comment.write_text("body\n", encoding="utf-8")
+            append_clip_markdown(comment, {})
+            self.assertIn("not published", comment.read_text(encoding="utf-8"))
 
 
 class PublicDocsTests(unittest.TestCase):

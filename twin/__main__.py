@@ -262,6 +262,8 @@ def cmd_eval(args: argparse.Namespace) -> int:
         "skill": args.skill,
         "policy": args.policy,
         "n_episodes": args.episodes,
+        "n_success": successes,
+        "n_fail": args.episodes - successes,
         "success_rate": rate,
         "mean_distance_cm": mean_cm,
         "backend": "mujoco",

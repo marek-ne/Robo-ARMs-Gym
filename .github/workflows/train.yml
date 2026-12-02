@@ -249,6 +249,21 @@ jobs:
         env:
           GITHUB_RUN_ID: ${{ github.run_id }}
         run: python3 -m governance.node_agent release --run-id "${{ github.run_id }}" || true
+      - name: Publish exam clip to GitHub
+        if: always()
+        working-directory: trusted
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          GITHUB_RUN_ID: ${{ github.run_id }}
+        run: |
+          python3 -m governance.publish_exam \
+            --pr "${{ needs.resolve.outputs.pr }}" \
+            --skill "${{ needs.guard.outputs.skill }}" \
+            --gif /tmp/roboarm-exam.gif \
+            --mp4 /tmp/roboarm-exam.mp4 \
+            --comment "$GITHUB_WORKSPACE/certificate.md" \
+            --run-id "${{ github.run_id }}" || true
       - name: Comment
         if: always()
         env:

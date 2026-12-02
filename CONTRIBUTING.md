@@ -10,7 +10,7 @@ python -m unittest tests.test_governance tests.test_skills_registry
 python -m twin eval --skill barrier --policy scripted --episodes 8
 ```
 
-That is not the certificate. The certificate is the `/train` comment on GitHub.
+That is not the certificate. The certificate is the `/train` comment on GitHub: exam counts plus a clip.
 
 ## Pull request that can train
 

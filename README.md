@@ -15,7 +15,7 @@ Left: can over a fence. Right: five blocks. Click for mp4.
 
 ## What you need to know
 
-- **The score is 50 exam episodes**, not training. Pass = **≥ 80%**. Look for the certificate comment.
+- **The score is 50 exam episodes**, not training. Pass = **≥ 80%**. The `/train` comment has the full numbers and a GIF on GitHub.
 - **`/train` is one comment.** If the job is waiting, leave it.
 - **Your PR may contain only** `skills/<name>/skill.yaml`, optional `reward.py`, or `policies/<name>/*.zip`.
 - **Pick a gym:**
@@ -49,7 +49,7 @@ That is practice. It is not the certificate.
 
 2. Open a pull request with only the files in the table above. One skill.
 3. Comment `/train` once.
-4. Wait for **Train certificate — pass** or **fail**. `pass` → merge. `fail` → change those files, `/train` later.
+4. Wait for **Train certificate — pass** or **fail**. That comment is the exam (counts + clip). `pass` → merge. `fail` → change those files, `/train` later.
 
 <p align="center">
   <img src="docs/images/so101-arm.jpg" width="24%" alt="SO-101">

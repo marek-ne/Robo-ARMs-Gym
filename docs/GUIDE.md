@@ -58,17 +58,21 @@ One skill per PR. Do not mix a zip and a `reward.py`. Set `gym:` when the folder
 
 ### Output
 
-The only score is this comment:
+The only score is this comment. It has the full exam numbers and a GIF posted on GitHub:
 
 ```markdown
 ## Train certificate — pass
 
-- skill: `barrier`
-- gym: `barrier`
-- policy: `scripted`
-- success: 1.0 over 50 episodes
-- snyk: `passed`
-- gateway: `ok` runner `gym-runner`
+### Exam (this is the score)
+
+- kind: 50-episode scripted exam
+- result: **50/50** succeeded (`1.0`)
+- pass bar: ≥ `0.8` over `50` episodes
+- mean distance: `1.2` cm
+
+### Exam clip
+
+![exam](https://raw.githubusercontent.com/marek-ne/Robo-ARMs-Gym/exam/pr-N/videos/exam/barrier-RUN.gif)
 ```
 
 `pass` → merge. `fail` → change skill files, `/train` later.
@@ -101,4 +105,4 @@ python -m skills.registry create my-job --from barrier --summary "Pass = can on 
 Worked trees: [`skills/barrier/`](../skills/barrier/), [`skills/barrier-carry/reward.py`](../skills/barrier-carry/reward.py), [`skills/five-block-shuttle/skill.yaml`](../skills/five-block-shuttle/skill.yaml).
 
 3. Open a PR with only those files. Comment `/train` once.
-4. Read the certificate comment. That is the exam.
+4. Read the certificate comment. That is the exam, including the clip.

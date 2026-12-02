@@ -74,6 +74,14 @@ def build_certificate(
     policy: str,
     min_rate: float = MIN_RATE,
     min_episodes: int = MIN_EPISODES,
+    n_success: int | None = None,
+    mode: str | None = None,
+    skipped_ppo: bool | None = None,
+    timesteps: int | None = None,
+    bc_success_rate: float | None = None,
+    clip_ok: bool | None = None,
+    clip_success: bool | None = None,
+    clip_error: str | None = None,
 ) -> dict[str, Any]:
     snyk_public = public_mapping(snyk)
     gateway_public = publicize_receipt(gateway) if isinstance(gateway, dict) else public_mapping(gateway)
@@ -90,13 +98,23 @@ def build_certificate(
         min_rate=min_rate,
         min_episodes=min_episodes,
     )
+    if n_success is None and n_episodes:
+        n_success = int(round(float(success_rate) * int(n_episodes)))
     return {
         "skill": skill,
         "gym": gym,
         "policy": policy,
+        "mode": mode or "",
         "success_rate": success_rate,
         "n_episodes": n_episodes,
+        "n_success": n_success,
         "mean_distance_cm": mean_distance_cm,
+        "skipped_ppo": bool(skipped_ppo),
+        "timesteps": timesteps,
+        "bc_success_rate": bc_success_rate,
+        "clip_ok": clip_ok,
+        "clip_success": clip_success,
+        "clip_error": clip_error or "",
         "checkpoint": checkpoint,
         "checkpoint_sha256": digest,
         "git_sha": git_sha(repo),
@@ -108,23 +126,71 @@ def build_certificate(
     }
 
 
+def _exam_kind(certificate: dict[str, Any]) -> str:
+    mode = str(certificate.get("mode") or "")
+    if certificate.get("skipped_ppo"):
+        return "50-episode exam after a residual teacher check (PPO was not run)"
+    if mode == "train":
+        return "50-episode exam after PPO"
+    if mode == "eval-zip":
+        return "50-episode exam of the zip in this PR"
+    return "50-episode scripted exam"
+
+
 def render_comment(certificate: dict[str, Any]) -> str:
     """Pull-request comment. Receipts are already redacted."""
     passed = "pass" if certificate.get("passed") else "fail"
     gateway = certificate.get("gateway") or {}
     snyk = certificate.get("snyk") or {}
+    n_ep = certificate.get("n_episodes")
+    n_ok = certificate.get("n_success")
+    rate = certificate.get("success_rate")
+    waited = gateway.get("waited_s")
+    clip_line = "Exam clip: publishing next (GIF on this comment)."
+    if certificate.get("clip_ok") is False:
+        err = certificate.get("clip_error") or "record failed"
+        clip_line = f"Exam clip: not recorded (`{err}`)."
+    elif certificate.get("clip_ok"):
+        tag = "PASS" if certificate.get("clip_success") else "FAIL"
+        clip_line = f"Exam clip: one episode recorded ({tag}). GIF is on GitHub below."
+    training = []
+    if certificate.get("skipped_ppo"):
+        training = [
+            "- training: **PPO was not run.** A residual teacher already scored "
+            f"≥ 0.85 on a 12-episode check (rate `{certificate.get('bc_success_rate')}`). "
+            "Do not read this as a learned policy.",
+        ]
+    elif certificate.get("mode") == "train":
+        training = [f"- training: PPO `{certificate.get('timesteps')}` steps, then the exam"]
+    elif certificate.get("mode") == "eval-zip":
+        training = ["- training: none (zip exam only)"]
+    else:
+        training = ["- training: none (scripted exam)"]
     lines = [
         f"## Train certificate — {passed}",
+        "",
+        "### Exam (this is the score)",
+        "",
+        f"- kind: {_exam_kind(certificate)}",
+        f"- result: **{n_ok}/{n_ep}** succeeded (`{rate}`)",
+        f"- pass bar: ≥ `{certificate.get('min_success_rate')}` over `{certificate.get('min_episodes')}` episodes",
+        f"- mean distance: `{certificate.get('mean_distance_cm')}` cm",
+        f"- {clip_line}",
+        "",
+        "### Skill",
         "",
         f"- skill: `{certificate.get('skill')}`",
         f"- gym: `{certificate.get('gym')}`",
         f"- policy: `{certificate.get('policy')}`",
-        f"- success: {certificate.get('success_rate')} over {certificate.get('n_episodes')} episodes",
-        f"- mean distance cm: {certificate.get('mean_distance_cm')}",
+        *training,
         f"- checkpoint sha256: `{certificate.get('checkpoint_sha256') or 'n/a'}`",
         f"- git sha: `{certificate.get('git_sha') or 'n/a'}`",
+        "",
+        "### Gate",
+        "",
         f"- snyk: `{snyk.get('status')}`",
         f"- gateway: `{public_reason(gateway.get('reason'))}` runner `{gateway.get('worker') or WORKER}`",
+        f"- waited: `{waited if waited is not None else 0}` s",
         "",
         certificate_footer(certificate),
     ]
