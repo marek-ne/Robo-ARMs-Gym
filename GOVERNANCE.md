@@ -1,6 +1,6 @@
 # Governance
 
-A contribution is a skill contract. This repository's train job is the referee. It does not hand out a shell.
+How to contribute: [docs/GUIDE.md](docs/GUIDE.md). This page is the referee only. No shell.
 
 ```
 pull request

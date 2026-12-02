@@ -206,6 +206,8 @@ class PublicDocsTests(unittest.TestCase):
             root / "CONTRIBUTING.md",
             root / "GOVERNANCE.md",
             root / "docs" / "examples.md",
+            root / "docs" / "GUIDE.md",
+            root / "docs" / "README.md",
             root / "docs" / "agents.md",
             root / ".github" / "PULL_REQUEST_TEMPLATE.md",
         ]
@@ -214,6 +216,11 @@ class PublicDocsTests(unittest.TestCase):
             text = path.read_text(encoding="utf-8").lower()
             for needle in banned:
                 self.assertNotIn(needle, text, msg=f"{path} contains {needle!r}")
+
+    def test_guide_has_the_visitor_sections(self) -> None:
+        text = (repo_root() / "docs" / "GUIDE.md").read_text(encoding="utf-8").lower()
+        for heading in ("what's available", "how to choose", "what is expected", "examples", "output"):
+            self.assertIn(heading, text)
 
     def test_scrub_strips_hosts(self) -> None:
         self.assertEqual(scrub("Node D at 192.168.0.119 with vLLM"), "runner at runner with runner")

@@ -1,22 +1,23 @@
-# Examples
+# Copy-paste examples
 
-Copy one of these, change the skill name, open a pull request, comment `/train` **once**.
+Read [GUIDE.md](GUIDE.md) first (what's available, how to choose, expected, output). This page is files only.
 
-Local check (CPU, including a Mac):
+Local check is not a certificate:
 
 ```bash
 pip install -e .
-python -m unittest tests.test_governance
 python -m twin eval --skill barrier --policy scripted --episodes 8
 ```
 
-The merge bar still comes from the GitHub train job, not from your laptop.
+## Manifest only — scripted exam
 
-## 1. Manifest only — scripted exam
+Gyms with a teacher: `barrier`, `place`, `aloha-reach`.
 
-Use this when the gym already has a scripted policy (`barrier`, `place`, `aloha-reach`).
+```bash
+python -m skills.registry create my-barrier --from barrier --summary "Pick, clear the fence, place."
+```
 
-`skills/my-barrier/skill.yaml`:
+Or write `skills/my-barrier/skill.yaml`:
 
 ```yaml
 skill: my-barrier
@@ -57,26 +58,19 @@ safety_envelope:
   geofence: workspace_radius_m
 ```
 
-Create it with:
+Live tree: [`skills/barrier/skill.yaml`](../skills/barrier/skill.yaml).
 
-```bash
-python -m skills.registry create my-barrier --from barrier --summary "Pick, clear the fence, place."
-```
+## Reward — PPO then exam
 
-That command does not train.
-
-## 2. Reward file — PPO then exam
-
-Add `skills/my-barrier/reward.py` **and** the manifest. The trainer always starts from the env reward. Your function must add to `default`, not throw it away, unless you re-implement pick and place yourself.
+Add `skills/my-barrier/reward.py` next to the manifest. **Add to** `default`. Do not replace pick/place unless you re-implement them.
 
 ```python
 def reward(obs, action=None, info=None, default=0.0) -> float:
-    # Keep pick / carry / place from the gym. Add one extra term.
     extra = 0.0
     return float(default) + extra
 ```
 
-A closed-jaw carry bonus on `barrier` (same idea as `skills/barrier-carry/reward.py`):
+Closed-jaw carry on `barrier` (live: [`skills/barrier-carry/reward.py`](../skills/barrier-carry/reward.py)):
 
 ```python
 import numpy as np
@@ -91,45 +85,10 @@ def reward(obs, action=None, info=None, default=0.0) -> float:
     return float(default) + extra
 ```
 
-## 3. Policy zip — eval only
+## Policy zip — eval only
 
-Put a Stable-Baselines3 zip at `policies/my-barrier/policy.zip`. No `reward.py` in the same pull request.
+`policies/my-barrier/policy.zip`. No `reward.py` in the same PR.
 
-## Allowed paths
+## Five-blocks
 
-One skill per pull request. Every file must match one of:
-
-- `skills/<name>/skill.yaml`
-- `skills/<name>/reward.py`
-- `policies/<name>/*.zip`
-
-Anything else (`twin/`, `.github/`, docs) is refused. The GPU job never sees a shell.
-
-## What `/train` does
-
-1. GitHub agent comments that the request was received.
-2. Diff allowlist, weekly quota, Snyk Open Source.
-3. AI gateway admits a gym runner. If none is free, the job **waits** (up to 45 minutes) and comments that it is waiting. Do not re-comment `/train`.
-4. Train or eval, then a certificate comment. Merge when it says pass: Snyk passed, gateway admitted, success ≥ 0.8 over 50 episodes.
-
-## Horizon vs step budget
-
-| Gym | Horizon | What 50k PPO steps can do |
-| --- | --- | --- |
-| `reach` | 300 | Learnable from scratch. Reach is not certified yet (sampler). |
-| `place` | short | Scripted already passes. |
-| `barrier` | 600 | From-scratch PPO at 50k does not pick. Use the scripted teacher / residual path, or a reward that still includes pick. |
-| `five-blocks` | 1800 | 50k will not certify. Manifest + unit tests first. |
-| `aloha-reach` | short | Scripted left-arm reach. |
-
-## Comments you will see
-
-- **Train request received** — checks started.
-- **Waiting for a gym runner** — gateway has no free runner yet; the job is polling.
-- **Gym runner admitted** — train or eval started.
-- **Train already running** — extra `/train` ignored.
-- **Train certificate — pass/fail** — the only score that matters.
-
-## Gym names
-
-Set `gym:` when the folder name is not a built-in: `reach`, `place`, `barrier`, `aloha-reach`, `five-blocks`.
+`gym: five-blocks` plus `success.stages`. Live: [`skills/five-block-shuttle/skill.yaml`](../skills/five-block-shuttle/skill.yaml).

@@ -12,7 +12,7 @@
 - [ ] `reward.py` (if present) adds to `default`, it does not replace pick/place
 - [ ] I will comment `/train` **once** (or add the `train-on-node` label)
 
-Copy a working manifest from [docs/examples.md](../docs/examples.md).
+Guide: [docs/GUIDE.md](../docs/GUIDE.md). Copy-paste: [docs/examples.md](../docs/examples.md).
 
 ## Notes
 

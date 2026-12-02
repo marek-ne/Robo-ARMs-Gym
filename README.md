@@ -1,6 +1,16 @@
 # Robo ARM(s) Gym
 
-Train a desk arm in MuJoCo. Open a pull request. Comment `/train`. You get a pass/fail certificate. You never get a shell.
+You came here to run a desk-arm gym, add a skill, and get a **pass/fail certificate** on GitHub. You never get a shell.
+
+| I want to… | Open |
+| --- | --- |
+| Understand the whole path | [End-to-end](#end-to-end-flow) |
+| See what gyms exist and pick one | [What's available](#whats-available) |
+| Know which files to send | [How to choose](#how-to-choose) |
+| Know the merge bar | [What is expected](#what-is-expected) |
+| Copy a working file | [examples](docs/examples.md) |
+| See the certificate | [Output](#output) |
+| Read the full guide | [docs/GUIDE.md](docs/GUIDE.md) |
 
 <p align="center">
   <a href="videos/twin/barrier-carry.mp4">
@@ -11,62 +21,108 @@ Train a desk arm in MuJoCo. Open a pull request. Comment `/train`. You get a pas
   </a>
 </p>
 
-Click a clip for the mp4. Left is barrier (can over a fence). Right is five blocks.
+Left: barrier (can over a fence). Right: five blocks. Click for mp4.
 
-## Do this
+## End-to-end flow
 
-**1. Run it on your laptop** (CPU, including a Mac)
+```mermaid
+flowchart LR
+  pick[Pick a gym] --> laptop[Run on your laptop]
+  laptop --> pr[PR: skill files only]
+  pr --> train["Comment /train once"]
+  train --> gate[Snyk + quota + AI gateway]
+  gate --> exam[Train or eval, 50 episodes]
+  exam --> cert[Certificate on the PR]
+  cert -->|pass| merge[Merge]
+  cert -->|fail| fix[Change the skill, /train later]
+```
+
+If every gym runner is busy, the job waits and comments. Do not comment `/train` again.
+
+## What's available
+
+SO-101 is the six-joint desk arm. AlohaMini2 is the dual-arm robot (left arm only in the gym that runs today).
+
+| Gym | Pass means | Start here if… |
+| --- | --- | --- |
+| `barrier` | Can on pad B, jaw open, fence not touched | You want the flagship task |
+| `place` | Block on pad B, jaw open | Pick-and-place, no fence |
+| `five-blocks` | Your stage list completes | Multi-step table task |
+| `reach` | End-effector within 2 cm | Short-horizon PPO (not certified yet) |
+| `aloha-reach` | Left wrist within 2 cm | Dual-arm model |
+
+| Skill in this repo | Gym | Today |
+| --- | --- | --- |
+| `barrier` | `barrier` | Scripted 50/50 |
+| `barrier-carry` | `barrier` | Fence skill with a closed-jaw reward |
+| `place` | `place` | Scripted 50/50 |
+| `five-block-shuttle` | `five-blocks` | Gym only |
+| `five-block-stack` | `five-blocks` | Gym only |
+| `reach` | `reach` | 26/50, not certified |
+| `aloha-reach` | `aloha-reach` | Gym only |
+
+<p align="center">
+  <img src="docs/images/so101-arm.jpg" width="24%" alt="SO-101">
+  <img src="docs/images/so101-barrier.jpg" width="24%" alt="Fence">
+  <img src="docs/images/aloha-arms.jpg" width="24%" alt="AlohaMini2">
+  <img src="docs/images/aloha-reach.jpg" width="24%" alt="Left-arm reach">
+</p>
+
+## How to choose
+
+One skill per pull request.
+
+| Files in the PR | `/train` runs | Pick when |
+| --- | --- | --- |
+| `skills/<name>/skill.yaml` only | Scripted exam, 50 episodes | Gym has a teacher (`barrier`, `place`, `aloha-reach`) |
+| yaml + `reward.py` | PPO, then 50 episodes | You are adding reward terms to `default` |
+| `policies/<name>/*.zip` | Eval that zip, 50 episodes | You already have weights |
+
+`barrier` at 50k PPO from scratch does not pick. `five-blocks` at 50k does not certify (horizon 1800). Details: [docs/GUIDE.md](docs/GUIDE.md).
+
+## What is expected
+
+Laptop (CPU, including a Mac) — this is not the certificate:
 
 ```bash
 pip install -e .
 python -m twin eval --skill barrier --policy scripted --episodes 8
 ```
 
-**2. Add a skill** — only these files, one skill per pull request
+Pull request:
 
-- `skills/<name>/skill.yaml`
-- `skills/<name>/reward.py` (optional)
-- `policies/<name>/*.zip` (optional, not with a reward)
+- Only `skills/<name>/skill.yaml`, optional `reward.py`, or `policies/<name>/*.zip`
+- Comment `/train` **once**
+- Pass = Snyk ok, gym runner admitted, **≥ 80% over 50 episodes**
 
-Copy a working file from [docs/examples.md](docs/examples.md).
+Copy-paste: [docs/examples.md](docs/examples.md). PR template is the same checklist.
 
-**3. Comment `/train` once** on the pull request
+## Output
 
-**4. Merge only if the certificate comment says pass** — Snyk ok, gym runner admitted, ≥ 80% over 50 episodes
+The score is this comment, nothing else:
 
-If a runner is busy, the job **waits** and comments. Do not comment `/train` again.
+```markdown
+## Train certificate — pass
 
-## What you will see on the pull request
+- skill: `barrier`
+- gym: `barrier`
+- policy: `scripted`
+- success: 1.0 over 50 episodes
+- snyk: `passed`
+- gateway: `ok` runner `gym-runner`
+```
 
-1. **Train request received** — checks started
-2. **Waiting for a gym runner** — only if every runner is busy; wait, do not re-comment
-3. **Gym runner admitted** — train or eval started
-4. **Train certificate — pass** or **fail** — this is the only score
+`pass` → merge. `fail` → change skill files and `/train` later.
 
-## Skills in this repo
+While it runs: **received** → maybe **waiting** → **admitted** → **certificate**.
 
-| Skill | Pass means | Today |
-| --- | --- | --- |
-| `barrier` | Can on pad B, jaw open, fence not touched | Scripted, 50/50 |
-| `barrier-carry` | Same, jaw stays closed until past the fence | Certified on the fence teacher |
-| `place` | Block on pad B, jaw open | Scripted, 50/50 |
-| `five-block-shuttle` | Move block 0 across two pads | Gym only, not certified |
-| `reach` | End-effector within 2 cm | Not certified (26/50) |
-| `aloha-reach` | Left wrist within 2 cm | Gym only |
+## Docs
 
-SO-101 is the six-joint arm. AlohaMini2 is the dual-arm robot; only the left arm moves in the gym that runs today.
-
-<p align="center">
-  <img src="docs/images/so101-arm.jpg" width="24%" alt="SO-101">
-  <img src="docs/images/so101-barrier.jpg" width="24%" alt="Fence scene">
-  <img src="docs/images/aloha-arms.jpg" width="24%" alt="AlohaMini2">
-  <img src="docs/images/aloha-reach.jpg" width="24%" alt="Left arm reach">
-</p>
-
-## Rules in one line
-
-Diff is a skill contract, not trainer code. `/train` is one job per GitHub user per week. A cloud model answering the probe is a fail. Busy runner is not a fail — it waits.
-
-Full copies: [examples](docs/examples.md) · [contributing](CONTRIBUTING.md) · [governance](GOVERNANCE.md)
+| Page | Use it for |
+| --- | --- |
+| [docs/GUIDE.md](docs/GUIDE.md) | Full path: available, choose, expected, examples, output |
+| [docs/examples.md](docs/examples.md) | Copy-paste manifests and reward |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | Rules |
+| [GOVERNANCE.md](GOVERNANCE.md) | Certificate JSON and the gate |
 
 SO-101 meshes: [TheRobotStudio/SO-ARM100](https://github.com/TheRobotStudio/SO-ARM100) `a758567`, Apache-2.0. AlohaMini2: [liyiteng/AlohaMini](https://github.com/liyiteng/AlohaMini) `17c6a98`, Apache-2.0. See `NOTICE`.
