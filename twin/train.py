@@ -54,7 +54,14 @@ def _bc_warmup(model, skill: str, *, steps: int, seed: int, residual: bool = Fal
         return 0
 
     rng = np.random.default_rng(seed)
-    optimizer = torch.optim.Adam(model.policy.parameters(), lr=1e-3)
+    # Clone the actor mean only. policy() samples, and Adam on log_std/value
+    # wrecks a teacher clone.
+    actor_params = [
+        param
+        for name, param in model.policy.named_parameters()
+        if "log_std" not in name and "value_net" not in name
+    ]
+    optimizer = torch.optim.Adam(actor_params, lr=1e-3)
 
     def _target(expert: np.ndarray) -> np.ndarray:
         # Residual TwinGym applies teacher + 0.1 × net. Clone zeros so the
@@ -93,8 +100,8 @@ def _bc_warmup(model, skill: str, *, steps: int, seed: int, residual: bool = Fal
                 sl = perm[start : start + batch]
                 obs_th, _ = model.policy.obs_to_tensor(obs_np[sl])
                 act_th = torch.as_tensor(act_np[sl], device=model.device)
-                actions, _, _ = model.policy(obs_th, deterministic=True)
-                loss = ((actions - act_th) ** 2).mean()
+                pred = model.policy._predict(obs_th, deterministic=True)
+                loss = ((pred.float() - act_th.float()) ** 2).mean()
                 optimizer.zero_grad()
                 loss.backward()
                 optimizer.step()
@@ -105,7 +112,7 @@ def _bc_warmup(model, skill: str, *, steps: int, seed: int, residual: bool = Fal
 
     obs_np, act_np = _collect(steps, 1.0)
     _fit(obs_np, act_np, epochs=12 if steps < 5000 else 25)
-    if steps >= 5000:
+    if steps >= 5000 and not residual:
         for beta in (0.7, 0.4, 0.2):
             extra_o, extra_a = _collect(max(6000, steps // 4), beta)
             if len(extra_o):
@@ -164,9 +171,7 @@ def train(
         per_env = max(batch_size, total_timesteps // max(1, n_envs))
         n_steps = max(batch_size, (per_env // batch_size) * batch_size)
 
-    # Absolute joint-delta zips. Residual wrapping stays opt-in via TwinGym;
-    # cloning the teacher into the actor is what lands a loadable policy.
-    residual = False
+    residual = _gym_name(skill) in {"barrier", "five-blocks"}
 
     def _factory(i: int):
         def _init():

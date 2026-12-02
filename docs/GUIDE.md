@@ -72,7 +72,7 @@ One successful episode:
 | `aloha-reach` | Left wrist within 2 cm | Horizon |
 | `five-blocks` | Every `success.stages` row, 1800 steps | Horizon |
 
-Mean distance, **path length (m)**, and **steps** are reported, not a gate. Shorter path/steps is more efficient. PPO zips are absolute joint deltas.
+Mean distance, **path length (m)**, and **steps** are reported, not a gate. Shorter path/steps is more efficient. Barrier and five-block PPO zips are residual (scripted teacher + 0.1 × net); load them the same way on the arm.
 
 ### What is expected (the PR)
 
