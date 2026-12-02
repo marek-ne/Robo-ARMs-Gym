@@ -26,7 +26,7 @@ Left: barrier (can over a fence). Right: five blocks. Click for mp4.
 ## End-to-end flow
 
 ```mermaid
-flowchart LR
+flowchart TD
   pick[Pick a gym] --> laptop[Run on your laptop]
   laptop --> pr[PR: skill files only]
   pr --> train["Comment /train once"]
