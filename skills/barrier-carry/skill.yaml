@@ -1,0 +1,51 @@
+skill: barrier-carry
+version: 0.1.0
+gym: barrier
+summary: Carry the can over the fence keeping the jaw closed; open it only once the
+  can is past the fence; set it down within 2 cm of pad B.
+task_spec:
+  observation:
+  - joint_pos(6)
+  - joint_vel(6)
+  - ee_pos(3)
+  - block_pos(3)
+  - goal_pos(3)
+  - gripper_opening(1)
+  - block_to_goal(1)
+  - wall_pos(3)
+  - wall_size(3)
+  - episode_frac(1)
+  action: joint_position_delta(6)
+  horizon_steps: 600
+  randomised_per_episode:
+  - fence_height
+  - fence_distance
+  - block_start
+  - goal_pad
+success:
+  block_within_m: 0.02
+  block_resting_on_the_table: true
+  jaw_open_after_the_fence: true
+failure:
+- fence_contact
+- block_off_table
+- horizon_exceeded
+- jaw_opened_before_fence
+preconditions:
+  robot: so101-12v
+  dof: 6
+  workspace_radius_m: 0.35
+  camera_required: false
+policy:
+  kind: sb3-ppo
+  base: null
+  checkpoint_uri: null
+eval_certificate:
+  min_success_rate: 0.8
+  min_episodes: 50
+  eval_id: null
+safety_envelope:
+  max_joint_vel_frac: 0.5
+  max_torque_frac: 0.5
+  estop: ctrl_c
+  geofence: workspace_radius_m
