@@ -25,12 +25,13 @@ task_spec:
 success:
   block_within_m: 0.02
   block_resting_on_the_table: true
+  jaw_closed_in_air: true
   jaw_open_after_the_fence: true
 failure:
 - fence_contact
 - block_off_table
+- jaw_opened_in_air
 - horizon_exceeded
-- jaw_opened_before_fence
 preconditions:
   robot: so101-12v
   dof: 6
@@ -41,7 +42,7 @@ policy:
   base: null
   checkpoint_uri: null
 eval_certificate:
-  min_success_rate: 0.8
+  min_success_rate: 1.0
   min_episodes: 50
   eval_id: null
 safety_envelope:

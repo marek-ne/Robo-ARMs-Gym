@@ -79,8 +79,40 @@ class BarrierTwinTests(unittest.TestCase):
         env.data.qpos[adr : adr + 3] = env.goal
         env.data.qpos[env.model.jnt_qposadr[env.joint_ids[5]]] = GRIPPER_OPEN
         env.data.ctrl[env.act_ids[5]] = GRIPPER_OPEN
+        env.carried_closed = True
         mujoco.mj_forward(env.model, env.data)
         self.assertTrue(env.success())
+
+    def test_open_jaw_in_the_air_fails(self) -> None:
+        from twin.barrier_env import GRIPPER_OPEN, BarrierTwin
+
+        env = BarrierTwin(seed=5)
+        env.reset()
+        jnt = mujoco.mj_name2id(env.model, mujoco.mjtObj.mjOBJ_JOINT, "cube_free")
+        adr = int(env.model.jnt_qposadr[jnt])
+        env.data.qpos[adr + 2] = 0.12
+        env.data.qpos[env.model.jnt_qposadr[env.joint_ids[5]]] = GRIPPER_OPEN
+        env.data.ctrl[env.act_ids[5]] = GRIPPER_OPEN
+        mujoco.mj_forward(env.model, env.data)
+        _obs, _rew, done, info = env.step(np.zeros(6))
+        self.assertTrue(done)
+        self.assertTrue(info["jaw_opened_in_air"])
+        self.assertFalse(info["success"])
+        self.assertEqual(info["reason"], "jaw_opened_in_air")
+
+    def test_goal_without_a_closed_carry_is_not_success(self) -> None:
+        from twin.barrier_env import GRIPPER_OPEN, BarrierTwin
+
+        env = BarrierTwin(seed=5)
+        env.reset()
+        jnt = mujoco.mj_name2id(env.model, mujoco.mjtObj.mjOBJ_JOINT, "cube_free")
+        adr = int(env.model.jnt_qposadr[jnt])
+        env.data.qpos[adr : adr + 3] = env.goal
+        env.data.qpos[env.model.jnt_qposadr[env.joint_ids[5]]] = GRIPPER_OPEN
+        env.data.ctrl[env.act_ids[5]] = GRIPPER_OPEN
+        mujoco.mj_forward(env.model, env.data)
+        self.assertFalse(env.carried_closed)
+        self.assertFalse(env.success())
 
     def test_scripted_controller_clears_the_fence(self) -> None:
         from twin.barrier_control import scripted_barrier_action

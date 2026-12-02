@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 EXAM_EPISODES = 50
-MIN_SUCCESS_RATE = 0.8
+MIN_SUCCESS_RATE = 1.0
 GOAL_WITHIN_M = 0.02
 GOAL_WITHIN_CM = 2.0
 
@@ -11,10 +11,11 @@ GOAL_WITHIN_CM = 2.0
 GYM_SUCCESS = {
     "barrier": (
         "can within 2 cm of pad B, resting on the table, jaw open, "
-        "fence not touched, done in 600 steps"
+        "jaw was shut while the can was in the air, fence not touched, 600 steps"
     ),
     "place": (
-        "block within 2 cm of pad B, resting on the table, jaw open, done in 600 steps"
+        "block within 2 cm of pad B, resting on the table, jaw open, "
+        "jaw was shut while the block was in the air, 600 steps"
     ),
     "reach": "end-effector within 2 cm of the target, done in 300 steps",
     "aloha-reach": "left wrist within 2 cm of the marker",
@@ -38,7 +39,7 @@ def target_lines(*, gym: str, mode: str | None = None) -> list[str]:
     lines = [
         "### Target metrics",
         "",
-        f"- exam: **≥ {MIN_SUCCESS_RATE}** success over **{EXAM_EPISODES}** episodes (at least 40/50)",
+        f"- exam: **{EXAM_EPISODES}/{EXAM_EPISODES}** (`{MIN_SUCCESS_RATE}`). One fail is a fail.",
         f"- one episode: {exam_success_line(gym)}",
         f"- goal distance: **{GOAL_WITHIN_CM:g} cm** (`{GOAL_WITHIN_M} m`)",
         "- Snyk: passed; gym runner: admitted",

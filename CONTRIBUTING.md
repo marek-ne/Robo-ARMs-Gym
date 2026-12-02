@@ -31,6 +31,6 @@ Comment `/train` **once**. Author or collaborator. One successful job per GitHub
 - Any other path, or `twin/` / `.github/` in the same PR
 - Snyk fail on the train job
 - Cloud model on the gateway probe
-- Success under 0.8 or fewer than 50 episodes
+- Success under 50/50 or fewer than 50 episodes
 
 Busy runner: not refused. The job waits.

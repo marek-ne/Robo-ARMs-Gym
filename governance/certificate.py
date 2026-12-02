@@ -11,12 +11,12 @@ from pathlib import Path
 from typing import Any
 
 from governance.messages import certificate_footer
-from governance.metrics import target_lines
+from governance.metrics import EXAM_EPISODES, MIN_SUCCESS_RATE, target_lines
 from governance.public import WORKER, public_reason, publicize_receipt, scrub
 from governance.redact import public_mapping
 
-MIN_RATE = 0.8
-MIN_EPISODES = 50
+MIN_RATE = MIN_SUCCESS_RATE
+MIN_EPISODES = EXAM_EPISODES
 
 
 def sha256_file(path: Path) -> str:

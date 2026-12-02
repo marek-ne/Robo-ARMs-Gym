@@ -10,14 +10,14 @@ pull request
   -> one successful job for this GitHub user in the last 7 days
   -> AI gateway admits a gym runner (waits if busy)
   -> twin train (PPO, 50k steps; skip is a fail) or eval
-  -> twin eval, 50 episodes (≥ 0.8, 2 cm)
+  -> twin eval, 50/50, 2 cm, jaw shut in the air then open on the pad
   -> policy zip in policies/<skill>/ when PPO ran
   -> one exam episode recorded (GIF on GitHub)
   -> node agent releases the runner
   -> certificate comment on the pull request (metrics + exam + clip + zip)
 ```
 
-Merge when the certificate says `passed`. That means Snyk passed, the gateway receipt says `admitted`, and the success rate is at least 0.8 over 50 episodes. The same comment posts the exam GIF on GitHub (`exam/pr-<n>`).
+Merge when the certificate says `passed`. That means Snyk passed, the gateway receipt says `admitted`, and the exam is **50/50**. The same comment posts the exam GIF on GitHub (`exam/pr-<n>`).
 
 ## What a certificate looks like
 

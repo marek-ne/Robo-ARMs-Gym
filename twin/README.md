@@ -38,7 +38,7 @@ Public hub: https://robots.fimpo.net · classroom: https://robo-twin.fimpo.net
 
 Upload the **4:5** file to the LinkedIn feed. Three passing episodes with
 different fence heights, then `naive_barrier_action` dragging the can straight
-across and striking the fence. Chrome is FIMPO / 50/50 / promote ≥ 80%.
+across and striking the fence. Chrome is FIMPO / 50/50.
 Rendering is headless (`MUJOCO_GL=egl`); PNG frames are deleted after encode.
 
 ## Teach with the 3D window (like dragging in RViz)

@@ -44,6 +44,8 @@ TABLE_Z = 0.022
 GRIPPER_OPEN = 1.2
 GRIPPER_CLOSED = 0.0
 OPEN_THRESH = 0.4
+# Resting can/block centre is ~0.034–0.036 m. Above this the gripper must be shut.
+AIR_Z = 0.05
 
 
 def _jid(model: mujoco.MjModel, kind: mujoco.mjtObj, name: str) -> int:
@@ -71,6 +73,8 @@ class PlaceTwin:
         self.steps = 0
         self.pick = POSE_A.copy()
         self.goal = POSE_B.copy()
+        self.carried_closed = False
+        self.jaw_opened_in_air = False
         self.reset()
 
     @property
@@ -87,6 +91,26 @@ class PlaceTwin:
         qadr = self.model.jnt_qposadr[self.joint_ids[5]]
         return float(self.data.qpos[qadr])
 
+    def jaw_closed(self) -> bool:
+        return self.gripper_opening() < OPEN_THRESH
+
+    def at_pad(self) -> bool:
+        c = self.cube_pos()
+        xy = float(np.linalg.norm(c[:2] - self.goal[:2]))
+        return xy < SUCCESS_M and float(c[2]) < 0.06
+
+    def carrying(self) -> bool:
+        """Cube is off the table and not yet sitting on pad B."""
+        return float(self.cube_pos()[2]) > AIR_Z and not self.at_pad()
+
+    def _update_grasp(self) -> None:
+        if not self.carrying():
+            return
+        if self.jaw_closed():
+            self.carried_closed = True
+        else:
+            self.jaw_opened_in_air = True
+
     def cube_to_goal(self) -> float:
         delta = self.cube_pos() - self.goal
         delta[2] = self.cube_pos()[2] - TABLE_Z - 0.012
@@ -97,7 +121,13 @@ class PlaceTwin:
         xy = float(np.linalg.norm(c[:2] - self.goal[:2]))
         on_table = c[2] < 0.06
         open_jaw = self.gripper_opening() >= OPEN_THRESH
-        return xy < SUCCESS_M and on_table and open_jaw
+        return (
+            xy < SUCCESS_M
+            and on_table
+            and open_jaw
+            and self.carried_closed
+            and not self.jaw_opened_in_air
+        )
 
     def obs(self) -> np.ndarray:
         qpos = np.array(
@@ -117,6 +147,8 @@ class PlaceTwin:
     def reset(self) -> np.ndarray:
         mujoco.mj_resetData(self.model, self.data)
         self.steps = 0
+        self.carried_closed = False
+        self.jaw_opened_in_air = False
         noise = self.rng.uniform(-0.03, 0.03, size=5)
         for i, jid in enumerate(self.joint_ids[:5]):
             qadr = self.model.jnt_qposadr[jid]
@@ -165,13 +197,26 @@ class PlaceTwin:
             mujoco.mj_step(self.model, self.data)
         self.steps += 1
         dist = float(np.linalg.norm(self.cube_pos() - self.goal))
+        self._update_grasp()
         ok = self.success()
-        done = ok or self.steps >= HORIZON
+        done = ok or self.jaw_opened_in_air or self.steps >= HORIZON
         reward = -dist + (20.0 if ok else 0.0)
+        reason = (
+            "success"
+            if ok
+            else "jaw_opened_in_air"
+            if self.jaw_opened_in_air
+            else "timeout"
+            if self.steps >= HORIZON
+            else ""
+        )
         info = {
             "success": ok,
             "distance_m": dist,
             "cube_pos": self.cube_pos(),
             "ee_pos": self.ee_pos(),
+            "carried_closed": self.carried_closed,
+            "jaw_opened_in_air": self.jaw_opened_in_air,
+            "reason": reason,
         }
         return self.obs(), float(reward), done, info

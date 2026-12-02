@@ -5,6 +5,13 @@ task_spec:
   observation: [joint_pos(6), joint_vel(6), ee_pos(3), cube_pos(3), goal_pos(3), gripper_opening(1), cube_to_goal(1)]
   action: joint_position_delta(6)
   horizon_steps: 600
+success:
+  block_within_m: 0.02
+  jaw_closed_in_air: true
+  jaw_open: true
+failure:
+- jaw_opened_in_air
+- horizon_exceeded
 preconditions:
   robot: so101-12v
   dof: 6
@@ -15,7 +22,7 @@ policy:
   base: null
   checkpoint_uri: null
 eval_certificate:
-  min_success_rate: 0.80
+  min_success_rate: 1.0
   min_episodes: 50
   eval_id: null
 safety_envelope:

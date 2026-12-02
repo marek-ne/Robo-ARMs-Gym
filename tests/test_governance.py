@@ -134,9 +134,17 @@ class CertificateTests(unittest.TestCase):
     def test_gate_requires_snyk_gateway_and_score(self) -> None:
         self.assertFalse(gate_passes(success_rate=1.0, n_episodes=50, snyk={"status": "passed"}, gateway={"admitted": False}))
         self.assertFalse(gate_passes(success_rate=0.5, n_episodes=50, snyk={"status": "passed"}, gateway={"admitted": True}))
-        self.assertTrue(
+        self.assertFalse(
             gate_passes(
                 success_rate=0.8,
+                n_episodes=50,
+                snyk={"status": "passed"},
+                gateway={"admitted": True},
+            )
+        )
+        self.assertTrue(
+            gate_passes(
+                success_rate=1.0,
                 n_episodes=50,
                 snyk={"status": "passed"},
                 gateway={"admitted": True},
@@ -168,7 +176,7 @@ class CertificateTests(unittest.TestCase):
         self.assertIn("50/50", comment)
         self.assertIn("Exam (this is the score)", comment)
         self.assertIn("Target metrics", comment)
-        self.assertIn("≥ 0.8", comment)
+        self.assertIn("50/50", comment)
         self.assertEqual(public_mapping({"api_key": "x"}), {"status": "absent"})
 
     def test_skipped_ppo_cannot_pass_train_mode(self) -> None:

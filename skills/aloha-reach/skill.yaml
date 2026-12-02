@@ -21,7 +21,7 @@ policy:
   base: null
   checkpoint_uri: null
 eval_certificate:
-  min_success_rate: 0.80
+  min_success_rate: 1.0
   min_episodes: 50
   eval_id: null
 safety_envelope:

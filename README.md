@@ -15,7 +15,7 @@ Left: can over a fence. Right: five blocks. Click for mp4.
 
 ## What you need to know
 
-- **The score is 50 exam episodes**, not training. Pass = **≥ 80%** (40/50), goal **2 cm**. A `reward.py` PR must run PPO (50k steps) and leave a zip in `policies/<skill>/`.
+- **The score is 50 exam episodes**, not training. Pass = **50/50**, goal **2 cm**, jaw **shut in the air** then **open on the pad**. A `reward.py` PR must run PPO (50k steps) and leave a zip in `policies/<skill>/`.
 - **`/train` is one comment.** If the job is waiting, leave it.
 - **Your PR may contain only** `skills/<name>/skill.yaml`, optional `reward.py`, or `policies/<name>/*.zip`.
 - **Pick a gym:**

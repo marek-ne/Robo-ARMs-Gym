@@ -160,7 +160,7 @@ Tap    K                      start or stop RECORD
         <li>Reset room and do it again from a new start. A few good lifts beat one long recording.</li>
         <li>On the Linux box:
           <code>.venv/bin/python -m twin train --skill barrier --steps 50000</code></li>
-        <li>Exam: <code>.venv/bin/python -m twin eval --skill barrier --policy ppo --model &lt;zip&gt; --episodes 50 --emit-eval</code>. Promote only at ≥ 80%.</li>
+        <li>Exam: <code>.venv/bin/python -m twin eval --skill barrier --policy ppo --model &lt;zip&gt; --episodes 50 --emit-eval</code>. Promote only at 50/50.</li>
       </ol>
       <h3>If you move the object (e.g. up)</h3>
       <ol>

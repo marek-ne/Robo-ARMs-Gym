@@ -6,7 +6,7 @@ Copy files: [examples.md](examples.md). Rules: [CONTRIBUTING.md](../CONTRIBUTING
 
 ## What you need to know
 
-**50 episodes is the exam, not training.** Pass = ≥ 80% on that exam. PPO runs only if the PR has `reward.py`. That path did **not** pass `barrier` from scratch (the can never moved). Scripted `barrier` and `place` already pass.
+**50 episodes is the exam, not training.** Pass = **50/50**. PPO runs only if the PR has `reward.py`. That path did **not** pass `barrier` from scratch (the can never moved). Scripted `barrier` and `place` already pass. Jaw must be **shut in the air** and **open on the pad**.
 
 ### What's available
 
@@ -14,8 +14,8 @@ Two robots. Five gyms. Skills are folders under `skills/`.
 
 | Gym | Robot | Scene | Pass means | Pick this if you want… |
 | --- | --- | --- | --- | --- |
-| `barrier` | SO-101 | Can, fence, two pads | Can on pad B, jaw open, fence not touched | The flagship task |
-| `place` | SO-101 | Block, two pads, no fence | Block on pad B, jaw open | Pick-and-place without a fence |
+| `barrier` | SO-101 | Can, fence, two pads | Can on pad B, jaw shut in the air then open on the pad, fence not touched | The flagship task |
+| `place` | SO-101 | Block, two pads, no fence | Block on pad B, jaw shut in the air then open on the pad | Pick-and-place without a fence |
 | `five-blocks` | SO-101 | Five cubes, five pads | Your `success.stages` all complete | A multi-step table task |
 | `reach` | SO-101 | End-effector to a 3D point | Within 2 cm | A short-horizon PPO experiment |
 | `aloha-reach` | AlohaMini2 | Left arm to a marker | Left wrist within 2 cm | The dual-arm model (left arm only) |
@@ -55,7 +55,7 @@ Every `/train` exam (this is the score):
 | Metric | Target |
 | --- | --- |
 | Episodes | **50** |
-| Success rate | **≥ 0.8** (at least 40/50) |
+| Success rate | **50/50** (`1.0`). One fail is a fail. |
 | Goal distance | **2 cm** (`0.02 m`) |
 | Snyk | passed |
 | Gym runner | admitted |
@@ -66,8 +66,8 @@ One successful episode:
 
 | Gym | Success | Fail if |
 | --- | --- | --- |
-| `barrier` | Can within 2 cm of pad B, on the table, jaw open, 600 steps | Fence contact, can off table |
-| `place` | Block within 2 cm of pad B, on the table, jaw open, 600 steps | Off table, horizon |
+| `barrier` | Can within 2 cm of pad B, on the table, jaw shut in the air then open on the pad, 600 steps | Fence contact, can off table, jaw open in the air |
+| `place` | Block within 2 cm of pad B, on the table, jaw shut in the air then open on the pad, 600 steps | Jaw open in the air, horizon |
 | `reach` | End-effector within 2 cm, 300 steps | Horizon |
 | `aloha-reach` | Left wrist within 2 cm | Horizon |
 | `five-blocks` | Every `success.stages` row, 1800 steps | Horizon |
@@ -92,7 +92,7 @@ The only score is this comment. It has the full exam numbers and a GIF posted on
 
 - kind: 50-episode scripted exam
 - result: **50/50** succeeded (`1.0`)
-- pass bar: ≥ `0.8` over `50` episodes
+- pass bar: **50/50**
 - mean distance: `1.2` cm
 
 ### Exam clip

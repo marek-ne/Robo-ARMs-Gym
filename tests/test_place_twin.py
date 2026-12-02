@@ -54,8 +54,25 @@ class PlaceTwinTests(unittest.TestCase):
         env.data.qpos[adr : adr + 3] = env.goal
         env.data.qpos[env.model.jnt_qposadr[env.joint_ids[5]]] = GRIPPER_OPEN
         env.data.ctrl[env.act_ids[5]] = GRIPPER_OPEN
+        env.carried_closed = True
         mujoco.mj_forward(env.model, env.data)
         self.assertTrue(env.success())
+
+    def test_open_jaw_in_the_air_fails(self) -> None:
+        from twin.place_env import GRIPPER_OPEN, PlaceTwin
+
+        env = PlaceTwin(seed=3)
+        env.reset()
+        jnt = mujoco.mj_name2id(env.model, mujoco.mjtObj.mjOBJ_JOINT, "cube_free")
+        adr = int(env.model.jnt_qposadr[jnt])
+        env.data.qpos[adr + 2] = 0.12
+        env.data.qpos[env.model.jnt_qposadr[env.joint_ids[5]]] = GRIPPER_OPEN
+        env.data.ctrl[env.act_ids[5]] = GRIPPER_OPEN
+        mujoco.mj_forward(env.model, env.data)
+        _obs, _rew, done, info = env.step(np.zeros(6))
+        self.assertTrue(done)
+        self.assertTrue(info["jaw_opened_in_air"])
+        self.assertFalse(info["success"])
 
     def test_scripted_controller_runs_without_crash(self) -> None:
         from twin.place_control import scripted_place_action

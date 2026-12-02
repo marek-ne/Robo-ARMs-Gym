@@ -3,8 +3,9 @@
 Matches skills/barrier/skill.yaml:
   obs    = place obs (23) + wall_pos(3) + wall_size(3) + step_frac(1) = 30
   action = joint_position_delta(6)  # gripper included
-  pass   = cube within 2 cm of B, resting on the table, jaw open, wall untouched
-  fail   = any contact with the wall, cube off the table, or 600 steps
+  pass   = cube within 2 cm of B, resting on the table, jaw open, wall untouched,
+           and the jaw was shut while the can was in the air
+  fail   = wall contact, cube off the table, jaw open in the air, or 600 steps
 
 Every reset varies wall height, wall offset, cube start and target pad, so a
 single memorised trajectory cannot pass a 50-episode exam.
@@ -201,11 +202,12 @@ class BarrierTwin(PlaceTwin):
         self.steps += 1
         if self._cube_off_table():
             self.dropped = True
+        self._update_grasp()
 
         cube = self.cube_pos()
         dist = float(np.linalg.norm(cube - self.goal))
         ok = self.success()
-        done = ok or self.collided or self.dropped or self.steps >= HORIZON
+        done = ok or self.collided or self.dropped or self.jaw_opened_in_air or self.steps >= HORIZON
 
         reward = self._reward(cube, dist, ok)
         reason = (
@@ -215,6 +217,8 @@ class BarrierTwin(PlaceTwin):
             if self.collided
             else "dropped"
             if self.dropped
+            else "jaw_opened_in_air"
+            if self.jaw_opened_in_air
             else "timeout"
             if self.steps >= HORIZON
             else ""
@@ -227,6 +231,8 @@ class BarrierTwin(PlaceTwin):
             "collision": self.collided,
             "hit_by": self.hit_by,
             "dropped": self.dropped,
+            "carried_closed": self.carried_closed,
+            "jaw_opened_in_air": self.jaw_opened_in_air,
             "wall_top_m": self.wall_top(),
             "reason": reason,
         }
@@ -245,6 +251,8 @@ class BarrierTwin(PlaceTwin):
             reward -= 10.0
         if self.dropped:
             reward -= 5.0
+        if self.jaw_opened_in_air:
+            reward -= 8.0
         if ok:
             reward += 30.0
         return reward

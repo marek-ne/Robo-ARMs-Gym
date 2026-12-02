@@ -270,11 +270,12 @@ class PublicDocsTests(unittest.TestCase):
 
     def test_target_metrics_are_the_exam_bar(self) -> None:
         self.assertEqual(EXAM_EPISODES, 50)
-        self.assertEqual(MIN_SUCCESS_RATE, 0.8)
+        self.assertEqual(MIN_SUCCESS_RATE, 1.0)
         self.assertEqual(GOAL_WITHIN_M, 0.02)
         guide = (repo_root() / "docs" / "GUIDE.md").read_text(encoding="utf-8")
-        self.assertIn("≥ 0.8", guide)
+        self.assertIn("50/50", guide)
         self.assertIn("2 cm", guide)
+        self.assertIn("jaw", guide.lower())
 
     def test_scrub_strips_hosts(self) -> None:
         self.assertEqual(scrub("Node D at 192.168.0.119 with vLLM"), "runner at runner with runner")
