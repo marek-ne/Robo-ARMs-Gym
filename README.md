@@ -10,6 +10,11 @@ MuJoCo gyms for a single desk arm and a dual-arm mobile robot. Same skill contra
   <img src="docs/images/aloha-arms.jpg" width="48%" alt="AlohaMini2, both arms">
   <img src="docs/images/aloha-reach.jpg" width="48%" alt="AlohaMini2 left arm reaching a target">
 </p>
+<p align="center">
+  <a href="videos/twin/barrier-demo.mp4">
+    <img src="docs/images/barrier-demo.gif" width="80%" alt="SO-101 picking a can and lifting it over a fence">
+  </a>
+</p>
 
 | | |
 | --- | --- |
