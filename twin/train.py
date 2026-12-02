@@ -37,40 +37,31 @@ def _gym_name(skill: str) -> str:
 
 def _expert_action(skill: str, gym_env) -> np.ndarray | None:
     """Scripted action on the inner twin, or None when this gym has no teacher."""
-    inner = gym_env._inner
-    name = _gym_name(skill)
-    if name == "barrier":
-        from twin.barrier_control import scripted_barrier_action
+    from twin.teachers import scripted_action
 
-        return np.asarray(scripted_barrier_action(inner), dtype=np.float32)
-    if name == "place":
-        from twin.place_control import scripted_place_action
-
-        return np.asarray(scripted_place_action(inner), dtype=np.float32)
-    if name == "aloha-reach":
-        from twin.aloha_mini2 import scripted_aloha_action
-
-        return np.asarray(scripted_aloha_action(inner), dtype=np.float32)
-    if name == "reach":
-        from twin.control import jacobian_p_action
-
-        return np.asarray(jacobian_p_action(inner), dtype=np.float32)
-    return None
+    return scripted_action(skill, gym_env)
 
 
-def _bc_warmup(model, skill: str, *, steps: int, seed: int) -> int:
+def _bc_warmup(model, skill: str, *, steps: int, seed: int, residual: bool = False) -> int:
     """Clone the scripted teacher into the PPO actor. Returns samples used."""
     import torch
 
     from twin.gym_env import TwinGym
 
-    gym_env = TwinGym(skill=skill, seed=seed)
+    gym_env = TwinGym(skill=skill, seed=seed, residual=residual)
     if _expert_action(skill, gym_env) is None:
         gym_env.close()
         return 0
 
     rng = np.random.default_rng(seed)
     optimizer = torch.optim.Adam(model.policy.parameters(), lr=1e-3)
+
+    def _target(expert: np.ndarray) -> np.ndarray:
+        # Residual TwinGym applies teacher + 0.1 × net. Clone zeros so the
+        # teacher is preserved. Absolute envs clone the teacher action itself.
+        if residual:
+            return np.zeros_like(expert)
+        return np.asarray(expert, dtype=np.float32).reshape(-1)
 
     def _collect(n: int, beta: float) -> tuple[np.ndarray, np.ndarray]:
         obs_rows: list[np.ndarray] = []
@@ -80,9 +71,10 @@ def _bc_warmup(model, skill: str, *, steps: int, seed: int) -> int:
             expert = _expert_action(skill, gym_env)
             if expert is None:
                 break
-            take = expert if rng.random() < beta else predict_action(model, obs)
+            target = _target(expert)
+            take = target if rng.random() < beta else predict_action(model, obs)
             obs_rows.append(np.asarray(obs, dtype=np.float32))
-            act_rows.append(np.asarray(expert, dtype=np.float32).reshape(-1))
+            act_rows.append(np.asarray(target, dtype=np.float32).reshape(-1))
             obs, _, term, trunc, _ = gym_env.step(take)
             if term or trunc:
                 obs, _ = gym_env.reset()
@@ -172,7 +164,9 @@ def train(
         per_env = max(batch_size, total_timesteps // max(1, n_envs))
         n_steps = max(batch_size, (per_env // batch_size) * batch_size)
 
-    residual = _gym_name(skill) == "barrier"
+    # Absolute joint-delta zips. Residual wrapping stays opt-in via TwinGym;
+    # cloning the teacher into the actor is what lands a loadable policy.
+    residual = False
 
     def _factory(i: int):
         def _init():
@@ -208,12 +202,23 @@ def train(
 
     bc_samples = 0
     bc_rate = None
+    kept_bc = False
+    ppo_rate = None
     if bc_steps and not resume:
-        bc_samples = _bc_warmup(model, skill, steps=bc_steps, seed=seed)
+        bc_samples = _bc_warmup(model, skill, steps=bc_steps, seed=seed, residual=residual)
         if bc_samples:
             bc_rate = _eval_success(
                 model, skill, episodes=20, seed=seed + 17, residual=residual
             )
+
+    bc_ckpt = run_dir / f"{skill}-bc-{stamp}"
+    if bc_samples:
+        model.save(str(bc_ckpt))
+        if bc_rate is not None and bc_rate >= 0.9:
+            model.learning_rate = 1e-5
+            log_std = getattr(model.policy, "log_std", None)
+            if log_std is not None:
+                log_std.data.fill_(-3.0)
 
     model.learn(
         total_timesteps=total_timesteps,
@@ -221,6 +226,13 @@ def train(
         tb_log_name=skill,
         progress_bar=False,
     )
+    if bc_samples and bc_rate is not None:
+        ppo_rate = _eval_success(
+            model, skill, episodes=12, seed=seed + 101, residual=residual
+        )
+        if ppo_rate + 1e-9 < bc_rate:
+            model = PPO.load(str(bc_ckpt) + ".zip", env=env, device=device)
+            kept_bc = True
     final_path = run_dir / f"{skill}-ppo-{stamp}"
     model.save(str(final_path))
     zip_path = Path(str(final_path) + ".zip")
@@ -242,6 +254,8 @@ def train(
         "bc_success_rate": bc_rate,
         "skipped_ppo": False,
         "residual": residual,
+        "kept_bc": kept_bc,
+        "ppo_success_rate": ppo_rate,
     }
     (run_dir / "run.json").write_text(json.dumps(result, indent=2) + "\n")
 

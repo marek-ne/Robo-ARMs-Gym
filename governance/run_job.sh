@@ -37,8 +37,9 @@ CKPT=""
 POLICY="scripted"
 rm -f /tmp/roboarm-train-meta.json /tmp/roboarm-exam.json /tmp/roboarm-exam.gif /tmp/roboarm-exam.mp4 /tmp/roboarm-policy.zip
 if [[ "$MODE" == "train" ]]; then
-  STEPS=50000
-  python -m twin train --skill "$SKILL" --steps "$STEPS" --no-catalog
+  STEPS=8192
+  BC_STEPS=25000
+  python -m twin train --skill "$SKILL" --steps "$STEPS" --bc-steps "$BC_STEPS" --no-catalog
   CKPT=$(python - <<'PY'
 import json
 from pathlib import Path

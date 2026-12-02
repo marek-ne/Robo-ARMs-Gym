@@ -103,8 +103,10 @@ def _policy_action(env, skill: str, policy: str, model=None):
         return predict_action(model, env.obs())
     skill = _gym_of(skill)
     if skill == "five-blocks":
-        if policy != "random":
-            raise ValueError("five-block skills support random or PPO policies")
+        from twin.five_blocks_control import scripted_five_blocks_action
+
+        if policy in {"scripted", "jacobian"}:
+            return scripted_five_blocks_action(env)
         return env.rng.uniform(-1.0, 1.0, size=6)
     if skill == "barrier":
         from twin.barrier_control import scripted_barrier_action
@@ -235,13 +237,12 @@ def _xyz(env, method: str):
 
 
 def cmd_eval(args: argparse.Namespace) -> int:
-    from twin.gym_env import TwinGym, gym_name_of
+    from twin.gym_env import TwinGym
     from twin.train import predict_action
 
     ppo = args.policy == "ppo"
-    residual = ppo and gym_name_of(args.skill) == "barrier"
     env = (
-        TwinGym(skill=args.skill, seed=args.seed, residual=residual)
+        TwinGym(skill=args.skill, seed=args.seed, residual=False)
         if ppo
         else _make_env(args.skill, args.seed)
     )

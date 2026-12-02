@@ -24,7 +24,7 @@ Left: can over a fence. Right: five blocks. Click for mp4.
 | --- | --- | --- |
 | Can over a fence | `barrier` | Scripted exam already passes. PPO from scratch does not (can never moves). |
 | Block, no fence | `place` | Scripted exam already passes. |
-| Several cubes | `five-blocks` | 50k PPO will not certify (horizon 1800). |
+| Several cubes | `five-blocks` | Scripted teacher; certify a BC zip (50k from scratch will not). |
 | Touch a point | `reach` | Not certified (26/50). |
 | Dual-arm model | `aloha-reach` | Left arm only. |
 
