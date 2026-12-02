@@ -223,6 +223,17 @@ def cmd_run(args: argparse.Namespace) -> int:
     return 0
 
 
+def _inner(env):
+    return getattr(env, "_inner", env)
+
+
+def _xyz(env, method: str):
+    fn = getattr(_inner(env), method, None)
+    if not callable(fn):
+        return None
+    return np.asarray(fn(), dtype=np.float64).reshape(-1)
+
+
 def cmd_eval(args: argparse.Namespace) -> int:
     from twin.gym_env import TwinGym, gym_name_of
     from twin.train import predict_action
@@ -236,26 +247,42 @@ def cmd_eval(args: argparse.Namespace) -> int:
     )
     successes = 0
     dists: list[float] = []
+    paths: list[float] = []
+    cube_paths: list[float] = []
+    steps_list: list[int] = []
     for episode in range(args.episodes):
         if ppo:
             obs, _ = env.reset(seed=args.seed + episode)
-            done = False
-            info = {"success": False, "distance_m": 0.0}
-            while not done:
+        else:
+            env.reset()
+        prev_ee, prev_cube = _xyz(env, "ee_pos"), _xyz(env, "cube_pos")
+        path_ee = 0.0
+        path_cube = 0.0
+        done = False
+        info = {"success": False, "distance_m": 0.0}
+        while not done:
+            if ppo:
                 action = predict_action(getattr(args, "_model"), obs)
                 obs, _rew, term, trunc, info = env.step(action)
                 done = bool(term or trunc)
-        else:
-            env.reset()
-            done = False
-            info = {"success": False, "distance_m": 0.0}
-            while not done:
+            else:
                 action = _policy_action(
                     env, args.skill, args.policy, model=getattr(args, "_model", None)
                 )
                 _obs, _rew, done, info = env.step(action)
+            ee, cube = _xyz(env, "ee_pos"), _xyz(env, "cube_pos")
+            if prev_ee is not None and ee is not None:
+                path_ee += float(np.linalg.norm(ee - prev_ee))
+            if prev_cube is not None and cube is not None:
+                path_cube += float(np.linalg.norm(cube - prev_cube))
+            prev_ee, prev_cube = ee, cube
         successes += int(bool(info["success"]))
         dists.append(float(info["distance_m"]))
+        paths.append(path_ee)
+        if prev_cube is not None:
+            cube_paths.append(path_cube)
+        inner = _inner(env)
+        steps_list.append(int(info.get("steps") or getattr(inner, "steps", 0) or 0))
     rate = successes / args.episodes if args.episodes else 0.0
     mean_cm = (sum(dists) / len(dists) * 100.0) if dists else None
     result = {
@@ -266,6 +293,9 @@ def cmd_eval(args: argparse.Namespace) -> int:
         "n_fail": args.episodes - successes,
         "success_rate": rate,
         "mean_distance_cm": mean_cm,
+        "mean_path_length_m": (sum(paths) / len(paths)) if paths else None,
+        "mean_cube_path_length_m": (sum(cube_paths) / len(cube_paths)) if cube_paths else None,
+        "mean_steps": (sum(steps_list) / len(steps_list)) if steps_list else None,
         "backend": "mujoco",
     }
     print(json.dumps(result, indent=2))

@@ -43,6 +43,7 @@ def target_lines(*, gym: str, mode: str | None = None) -> list[str]:
         f"- one episode: {exam_success_line(gym)}",
         f"- goal distance: **{GOAL_WITHIN_CM:g} cm** (`{GOAL_WITHIN_M} m`)",
         "- Snyk: passed; gym runner: admitted",
+        "- path length (m) and steps: **reported**, not a fail",
     ]
     if mode == "train":
         steps = GYM_TRAIN_STEPS.get(gym, 50_000)

@@ -112,6 +112,9 @@ def build_certificate(
     clip_ok: bool | None = None,
     clip_success: bool | None = None,
     clip_error: str | None = None,
+    mean_path_length_m: float | None = None,
+    mean_cube_path_length_m: float | None = None,
+    mean_steps: float | None = None,
 ) -> dict[str, Any]:
     snyk_public = public_mapping(snyk)
     gateway_public = publicize_receipt(gateway) if isinstance(gateway, dict) else public_mapping(gateway)
@@ -146,6 +149,9 @@ def build_certificate(
         "n_episodes": n_episodes,
         "n_success": n_success,
         "mean_distance_cm": mean_distance_cm,
+        "mean_path_length_m": mean_path_length_m,
+        "mean_cube_path_length_m": mean_cube_path_length_m,
+        "mean_steps": mean_steps,
         "skipped_ppo": bool(skipped_ppo),
         "timesteps": timesteps,
         "bc_success_rate": bc_success_rate,
@@ -217,7 +223,10 @@ def render_comment(certificate: dict[str, Any]) -> str:
         f"- kind: {_exam_kind(certificate)}",
         f"- result: **{n_ok}/{n_ep}** succeeded (`{rate}`)",
         f"- pass bar: ≥ `{certificate.get('min_success_rate')}` over `{certificate.get('min_episodes')}` episodes",
-        f"- mean distance: `{certificate.get('mean_distance_cm')}` cm (reported; gate is success rate, not this mean)",
+        f"- mean distance: `{certificate.get('mean_distance_cm')}` cm (reported; not a gate)",
+        f"- mean path (end-effector): `{certificate.get('mean_path_length_m')}` m (reported; not a gate)",
+        f"- mean path (can/block): `{certificate.get('mean_cube_path_length_m')}` m (reported; not a gate)",
+        f"- mean steps: `{certificate.get('mean_steps')}` (reported; not a gate; shorter is more efficient)",
         f"- {clip_line}",
         "",
         "### Skill",

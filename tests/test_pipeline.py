@@ -276,6 +276,7 @@ class PublicDocsTests(unittest.TestCase):
         self.assertIn("50/50", guide)
         self.assertIn("2 cm", guide)
         self.assertIn("jaw", guide.lower())
+        self.assertIn("path length", guide.lower())
 
     def test_scrub_strips_hosts(self) -> None:
         self.assertEqual(scrub("Node D at 192.168.0.119 with vLLM"), "runner at runner with runner")

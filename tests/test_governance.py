@@ -159,6 +159,9 @@ class CertificateTests(unittest.TestCase):
                 success_rate=1.0,
                 n_episodes=50,
                 mean_distance_cm=1.2,
+                mean_path_length_m=0.42,
+                mean_cube_path_length_m=0.18,
+                mean_steps=310,
                 checkpoint=None,
                 snyk={"status": "passed", "token": "snyk-secret"},
                 gateway={"admitted": True, "reason": "ok", "model": "robo-arm-gpu-probe", "worker": "node-d", "api_key": "sk-secret"},
@@ -177,6 +180,10 @@ class CertificateTests(unittest.TestCase):
         self.assertIn("Exam (this is the score)", comment)
         self.assertIn("Target metrics", comment)
         self.assertIn("50/50", comment)
+        self.assertIn("mean path (end-effector)", comment)
+        self.assertIn("0.42", comment)
+        self.assertIn("mean steps", comment)
+        self.assertIn("not a gate", comment)
         self.assertEqual(public_mapping({"api_key": "x"}), {"status": "absent"})
 
     def test_skipped_ppo_cannot_pass_train_mode(self) -> None:

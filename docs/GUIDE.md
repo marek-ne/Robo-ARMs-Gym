@@ -72,7 +72,7 @@ One successful episode:
 | `aloha-reach` | Left wrist within 2 cm | Horizon |
 | `five-blocks` | Every `success.stages` row, 1800 steps | Horizon |
 
-Mean distance is **reported**, not a gate. Barrier PPO is residual (scripted teacher + 0.1 × net); load that zip the same way on the arm.
+Mean distance, **path length (m)**, and **steps** are reported, not a gate. Shorter path/steps is more efficient. Barrier PPO is residual (scripted teacher + 0.1 × net); load that zip the same way on the arm.
 
 ### What is expected (the PR)
 
