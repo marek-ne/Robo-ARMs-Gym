@@ -219,7 +219,7 @@ class PublicDocsTests(unittest.TestCase):
 
     def test_guide_has_the_visitor_sections(self) -> None:
         text = (repo_root() / "docs" / "GUIDE.md").read_text(encoding="utf-8").lower()
-        for heading in ("what's available", "how to choose", "what is expected", "examples", "output"):
+        for heading in ("what you need to know", "how you get there", "what's available", "what is expected", "output"):
             self.assertIn(heading, text)
 
     def test_scrub_strips_hosts(self) -> None:

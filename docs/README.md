@@ -2,7 +2,7 @@
 
 | Page | What it is |
 | --- | --- |
-| [GUIDE.md](GUIDE.md) | End-to-end: what's available, how to choose, what is expected, examples, output |
+| [GUIDE.md](GUIDE.md) | What you need to know, how you get there |
 | [examples.md](examples.md) | Copy-paste `skill.yaml` and `reward.py` |
 | [../CONTRIBUTING.md](../CONTRIBUTING.md) | Rules for a train PR |
 | [../GOVERNANCE.md](../GOVERNANCE.md) | Certificate, Snyk, AI gateway |
