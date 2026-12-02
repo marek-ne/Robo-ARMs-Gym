@@ -31,13 +31,13 @@ flowchart TD
   laptop --> pr[PR: skill files only]
   pr --> train["Comment /train once"]
   train --> gate[Snyk + quota + AI gateway]
-  gate --> exam[Train or eval, 50 episodes]
+  gate --> exam[Exam: 50 episodes]
   exam --> cert[Certificate on the PR]
   cert -->|pass| merge[Merge]
   cert -->|fail| fix[Change the skill, /train later]
 ```
 
-If every gym runner is busy, the job waits and comments. Do not comment `/train` again.
+**50 episodes is the exam, not the training.** `/train` always scores 50 episodes. Extra PPO only runs if you sent `reward.py`, and from-scratch PPO does **not** pass `barrier` (the cube never moves). Scripted `barrier` / `place` already pass the exam. Do not comment `/train` again while a job is waiting.
 
 ## What's available
 
@@ -75,7 +75,7 @@ One skill per pull request.
 | Files in the PR | `/train` runs | Pick when |
 | --- | --- | --- |
 | `skills/<name>/skill.yaml` only | Scripted exam, 50 episodes | Gym has a teacher (`barrier`, `place`, `aloha-reach`) |
-| yaml + `reward.py` | PPO, then 50 episodes | You are adding reward terms to `default` |
+| yaml + `reward.py` | PPO, **then** the 50-episode exam | Reward shaping. Does not pass `barrier` from scratch |
 | `policies/<name>/*.zip` | Eval that zip, 50 episodes | You already have weights |
 
 `barrier` at 50k PPO from scratch does not pick. `five-blocks` at 50k does not certify (horizon 1800). Details: [docs/GUIDE.md](docs/GUIDE.md).

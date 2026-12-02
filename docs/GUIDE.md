@@ -13,11 +13,13 @@ flowchart TD
   C --> D[4. Comment /train once]
   D --> E[Snyk + weekly quota]
   E --> F[AI gateway admits a gym runner]
-  F --> G[Train or eval 50 episodes]
+  F --> G[Exam: 50 episodes]
   G --> H[Certificate comment on the PR]
   H -->|pass| I[Merge]
   H -->|fail| J[Change the skill files, wait, /train later]
 ```
+
+**50 episodes is the exam, not training.** `/train` always scores 50 episodes. PPO runs only if the PR has `reward.py`; that path did not pass `barrier` from scratch. Scripted `barrier` and `place` already pass.
 
 Busy runner: the job **waits** and comments. Do not comment `/train` again.
 
@@ -132,7 +134,7 @@ While the job runs you may also see:
 | --- | --- |
 | Train request received | Checks started |
 | Waiting for a gym runner | No free runner yet; wait |
-| Gym runner admitted | Train or eval started |
+| Gym runner admitted | The 50-episode exam started (PPO first only if you sent `reward.py`) |
 | Train already running | Extra `/train` ignored |
 | Train refused | Diff or quota; fix, then `/train` once |
 | Train wait ended | No runner in time; try later |
