@@ -3,13 +3,24 @@ version: 0.1.0
 gym: five-blocks
 summary: Move block 0 to pad 1, then pad 0.
 task_spec:
-  observation: [joint_pos(6), joint_vel(6), ee_pos(3), block_pos(15), pad_pos(15), gripper_opening(1), target_pos(3), active_block(5), progress(1)]
+  observation:
+  - joint_pos(6)
+  - joint_vel(6)
+  - ee_pos(3)
+  - block_pos(15)
+  - pad_pos(15)
+  - gripper_opening(1)
+  - target_pos(3)
+  - active_block(5)
+  - progress(1)
   action: joint_position_delta(6)
   horizon_steps: 1800
 success:
   stages:
-  - {block: 0, pad: 1}
-  - {block: 0, pad: 0}
+  - block: 0
+    pad: 1
+  - block: 0
+    pad: 0
 preconditions:
   robot: so101-12v
   dof: 6
@@ -18,11 +29,11 @@ preconditions:
 policy:
   kind: sb3-ppo
   base: null
-  checkpoint_uri: null
+  checkpoint_uri: policies/five-block-shuttle/five-block-shuttle-ppo.zip
 eval_certificate:
   min_success_rate: 1.0
   min_episodes: 50
-  eval_id: null
+  eval_id: eval-927c81601dec2b69ae28512fdcc86227c277da03-five-block-shuttle
 safety_envelope:
   max_joint_vel_frac: 0.5
   max_torque_frac: 0.5
