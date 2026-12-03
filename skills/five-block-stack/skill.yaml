@@ -3,13 +3,25 @@ version: 0.1.0
 gym: five-blocks
 summary: Stack one randomly selected block on another.
 task_spec:
-  observation: [joint_pos(6), joint_vel(6), ee_pos(3), block_pos(15), pad_pos(15), gripper_opening(1), target_pos(3), active_block(5), progress(1)]
+  observation:
+  - joint_pos(6)
+  - joint_vel(6)
+  - ee_pos(3)
+  - block_pos(15)
+  - pad_pos(15)
+  - gripper_opening(1)
+  - target_pos(3)
+  - active_block(5)
+  - progress(1)
   action: joint_position_delta(6)
   horizon_steps: 1800
-  randomised_per_episode: [active block, base block]
+  randomised_per_episode:
+  - active block
+  - base block
 success:
   stages:
-  - {block: any, on_block: any}
+  - block: any
+    on_block: any
 preconditions:
   robot: so101-12v
   dof: 6
@@ -18,11 +30,11 @@ preconditions:
 policy:
   kind: sb3-ppo
   base: null
-  checkpoint_uri: null
+  checkpoint_uri: policies/five-block-stack/five-block-stack-ppo.zip
 eval_certificate:
   min_success_rate: 1.0
   min_episodes: 50
-  eval_id: null
+  eval_id: eval-ce1dc2c1d476754e90d9b02c6698fba655622af8-five-block-stack
 safety_envelope:
   max_joint_vel_frac: 0.5
   max_torque_frac: 0.5
