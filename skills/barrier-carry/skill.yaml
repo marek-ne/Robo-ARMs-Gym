@@ -40,11 +40,11 @@ preconditions:
 policy:
   kind: sb3-ppo
   base: null
-  checkpoint_uri: null
+  checkpoint_uri: policies/barrier-carry/barrier-carry-ppo.zip
 eval_certificate:
   min_success_rate: 1.0
   min_episodes: 50
-  eval_id: null
+  eval_id: eval-4accd958f9defea6692506ce86ff9d11506f2033-barrier-carry
 safety_envelope:
   max_joint_vel_frac: 0.5
   max_torque_frac: 0.5
