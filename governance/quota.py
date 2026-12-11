@@ -1,16 +1,31 @@
 """One successful train job per GitHub user per week.
 
 ``marek-ne`` and ``cdevr`` have no weekly cap.
+``HACKATHON_ACTORS`` also have no weekly cap through the UTC date ``HACKATHON_UNTIL``
+(inclusive). The owner sets that date before merge.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from typing import Any
 
 UNLIMITED_ACTORS = frozenset({"marek-ne", "cdevr"})
+HACKATHON_ACTORS = frozenset({"frank-ex", "olinexgg"})
+# Inclusive UTC end date. Owner: change this before merge.
+HACKATHON_UNTIL = "2026-12-31"
+
+
+def _hackathon_open(actor: str, moment: datetime) -> bool:
+    if actor.lower() not in {name.lower() for name in HACKATHON_ACTORS}:
+        return False
+    try:
+        until = date.fromisoformat(HACKATHON_UNTIL)
+    except ValueError:
+        return False
+    return moment.date() <= until
 
 
 def within_quota(
@@ -27,6 +42,8 @@ def within_quota(
     moment = now or datetime.now(timezone.utc)
     if moment.tzinfo is None:
         moment = moment.replace(tzinfo=timezone.utc)
+    if _hackathon_open(actor, moment):
+        return True
     cutoff = moment - timedelta(days=window_days)
     count = 0
     for run in runs:

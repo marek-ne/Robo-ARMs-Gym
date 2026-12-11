@@ -5,13 +5,13 @@ from __future__ import annotations
 import json
 import tempfile
 import unittest
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 from governance.admit import admit
 from governance.certificate import build_certificate, gate_passes, install_policy_zip, render_comment
 from governance.guard import decide, review
-from governance.quota import within_quota
+from governance.quota import HACKATHON_UNTIL, within_quota
 from governance.redact import public_mapping
 from twin.paths import repo_root
 from twin.rewards import shaped_reward
@@ -136,6 +136,20 @@ class QuotaTests(unittest.TestCase):
                 now=now,
             )
         )
+
+    def test_hackathon_actors_skip_the_weekly_cap_until_the_date(self) -> None:
+        until = date.fromisoformat(HACKATHON_UNTIL)
+        during = datetime(until.year, until.month, until.day, 12, tzinfo=timezone.utc)
+        after = datetime.combine(until + timedelta(days=1), datetime.min.time(), tzinfo=timezone.utc)
+        runs = [
+            {"actor": {"login": "frank-ex"}, "conclusion": "success", "created_at": during.isoformat()},
+            {"actor": {"login": "ada"}, "conclusion": "success", "created_at": during.isoformat()},
+        ]
+        self.assertTrue(within_quota("frank-ex", runs, now=during))
+        self.assertTrue(within_quota("olinexgg", runs, now=during))
+        self.assertFalse(within_quota("ada", runs, now=during))
+        self.assertFalse(within_quota("frank-ex", runs, now=after))
+        self.assertTrue(within_quota("marek-ne", runs, now=after))
 
 
 class CertificateTests(unittest.TestCase):
