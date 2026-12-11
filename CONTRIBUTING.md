@@ -24,7 +24,7 @@ One skill. Diff may contain only:
 
 `reward.py`: `reward(obs, action, info, default) -> float`, **add to** `default`.
 
-Comment `/train` **once**. Author or collaborator. One successful job per GitHub user per week (`marek-ne` and `cdevr` have no cap).
+Comment `/train` **once**. Author or collaborator. One successful job per GitHub user per week (`marek-ne` and `cdevr` have no cap; `HACKATHON_ACTORS` in `governance/quota.py` have no cap through `HACKATHON_UNTIL`).
 
 ## Refused
 
