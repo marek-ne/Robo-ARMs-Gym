@@ -1,5 +1,7 @@
 # Robo ARM(s) Gym
 
+Want the robot hackathon? Read [HACKATHON.md](HACKATHON.md), then [join](https://robo-hack.fimpo.net/join.html) and [see the quests](https://robo-hack.fimpo.net/quests.html).
+
 You run a desk-arm gym on your laptop, open a skill pull request, comment `/train` once, and get a pass/fail on GitHub. You never get a shell.
 
 <p align="center">
