@@ -299,5 +299,13 @@ jobs:
           git commit -m "Certify ${SKILL} policy zip"
           gh auth setup-git
           git push origin "HEAD:${{ needs.resolve.outputs.branch }}"
+      - name: Return the certificate to the class pull request
+        if: success()
+        env:
+          TOKEN: ${{ secrets.TEAM_WRITE_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR: ${{ needs.resolve.outputs.pr }}
+        run: bash governance/return_certificate.sh
+
       - name: Gate
         run: python3 -c 'import json,sys; sys.exit(0 if json.load(open("certificate.json"))["passed"] else 1)'
