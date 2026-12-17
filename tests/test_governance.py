@@ -38,6 +38,11 @@ class GuardTests(unittest.TestCase):
         decision = review(["twin/train.py"])
         self.assertFalse(decision["ok"])
 
+    def test_policy_zip_is_refused(self) -> None:
+        decision = review(["skills/reach/skill.yaml", "policies/reach/reach-ppo.zip"])
+        self.assertFalse(decision["ok"])
+        self.assertIn("zip", decision["reason"])
+
     def test_two_skills_are_refused(self) -> None:
         decision = review(["skills/reach/skill.yaml", "skills/place/skill.yaml"])
         self.assertFalse(decision["ok"])

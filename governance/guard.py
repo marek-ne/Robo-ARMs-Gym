@@ -30,7 +30,7 @@ def git_diff_names(repo: Path, base: str, head: str) -> list[str]:
 
 
 def review(paths: list[str]) -> dict[str, Any]:
-    """Accept a diff only when every file is a skill contract, reward, or policy zip."""
+    """Accept a diff only when every file is a skill contract or reward."""
     if not paths:
         return {"ok": False, "reason": "empty diff"}
     skills: set[str] = set()
@@ -38,6 +38,8 @@ def review(paths: list[str]) -> dict[str, Any]:
     rewards: list[str] = []
     for raw in paths:
         path = raw.replace("\\", "/").lstrip("./")
+        if path.endswith(".zip"):
+            return {"ok": False, "reason": "untrusted policy zip is not allowed"}
         if path == "twin/train.py" or path.startswith(".github/workflows/"):
             return {"ok": False, "reason": f"refusing GPU run: {path} changed"}
         if not any(pattern.match(path) for pattern in _ALLOWED):
