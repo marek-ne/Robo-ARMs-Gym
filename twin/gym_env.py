@@ -109,8 +109,15 @@ class TwinGym(gym.Env):
         from twin.rewards import shaped_reward
 
         obs_arr = np.asarray(obs, dtype=np.float32)
-        rew = shaped_reward(self.skill, obs_arr, np.asarray(action, dtype=np.float32), info, float(rew))
-        success = bool(info.get("success"))
+        exam = dict(info) if isinstance(info, dict) else {}
+        success = bool(exam.get("success"))
+        rew = shaped_reward(
+            self.skill,
+            obs_arr,
+            np.asarray(action, dtype=np.float32),
+            dict(exam),
+            float(rew),
+        )
         terminated = success
         truncated = bool(done) and not success
         return (
@@ -118,7 +125,7 @@ class TwinGym(gym.Env):
             float(rew),
             terminated,
             truncated,
-            info,
+            exam,
         )
 
     def close(self) -> None:
